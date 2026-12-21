@@ -154,7 +154,7 @@ p{margin:0}
 .orang .bingkai svg{width:52%;fill:rgba(67,39,28,.16)}
 .orang:nth-child(4n+2){--bg:#72C6C2}.orang:nth-child(4n+3){--bg:#F3A0BC}.orang:nth-child(4n+4){--bg:#A9DC6B}
 .orang h3{font-size:1.25rem;margin-top:16px;letter-spacing:-.02em}
-.orang p{color:var(--redup)}
+.orang p{color:var(--redup);font-size:.9688rem;line-height:1.45}.orang .jabatan{color:var(--tanah);font-weight:600;font-size:1rem;margin-top:2px}
 .orang .linkedin{display:inline-flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;font-weight:700;font-size:.9688rem;text-decoration:underline;text-decoration-color:#0A66C2;text-decoration-thickness:2px}
 .orang .linkedin::before{content:"in";display:grid;place-items:center;width:24px;height:24px;border-radius:5px;background:#0A66C2;color:#fff;font-size:.8125rem;font-weight:800;text-decoration:none}
 .orang .linkedin:hover{color:#0A66C2}
