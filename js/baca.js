@@ -3,7 +3,7 @@
   const slug = new URLSearchParams(location.search).get("t") || "";
   let t;
   try { t = slug && await WA.data.satu("tulisan", { slug }); } catch (e) { el.innerHTML = `<div class="baca-kepala">${WA.gagal(e)}</div>`; return; }
-  if (!t) { document.title = "Tulisan tidak ditemukan"; el.innerHTML = `<div class="baca-kepala"><h1>Tulisan ini tidak ditemukan</h1><p class="ringkas">Tautannya mungkin berubah, atau tulisannya sudah ditarik.</p><p style="margin-top:28px"><a class="tombol" href="artikel.html">Lihat semua artikel</a></p></div>`; return; }
+  if (!t) { document.title = "Tulisan tidak ditemukan"; el.innerHTML = `<div class="baca-kepala"><h1>Tulisan ini tidak ditemukan</h1><p class="ringkas">Tautannya mungkin berubah, atau tulisannya sudah ditarik.</p><p style="margin-top:28px"><a class="tombol" href="artikel">Lihat semua artikel</a></p></div>`; return; }
   document.title = t.judul + " | Wana Aksara Indonesia";
   document.querySelector('meta[name="description"]').content = t.ringkasan;
   const menit = Math.max(1, Math.round(t.isi.split(/\s+/).length / 200)), kajian = t.jenis === "kajian";

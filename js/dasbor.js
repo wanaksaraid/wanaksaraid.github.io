@@ -7,16 +7,16 @@
 
   let saya;
   try { saya = await akun.saya(); } catch (e) { app.innerHTML = `<div class="tunggu"><h1>Dashboard belum bisa dibuka</h1><p>${esc(WA.pesanGalat(e))}</p><button class="tombol" onclick="location.reload()">Coba lagi</button></div>`; return; }
-  if (!saya) { location.replace("masuk.html"); return; }
+  if (!saya) { location.replace("masuk"); return; }
   const admin = saya.peran === "admin", pengurus = admin || saya.peran === "pengurus", anggota = saya.peran === "anggota";
   const DIVISI = window.WA_DIVISI || [];
   if (saya.peran === "nonaktif") {
-    app.innerHTML = `<div class="tunggu"><h1>Akunmu tidak aktif</h1><p>Hubungi admin Wana Aksara Indonesia kalau menurutmu ini keliru.</p><div class="aksi"><a class="tombol" href="index.html">Kembali ke situs</a><button class="tombol polos" id="keluar">Keluar</button></div></div>`;
-    document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "index.html"; }; return;
+    app.innerHTML = `<div class="tunggu"><h1>Akunmu tidak aktif</h1><p>Hubungi admin Wana Aksara Indonesia kalau menurutmu ini keliru.</p><div class="aksi"><a class="tombol" href="./">Kembali ke situs</a><button class="tombol polos" id="keluar">Keluar</button></div></div>`;
+    document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "./"; }; return;
   }
   if (saya.peran === "menunggu") {
-    app.innerHTML = `<div class="tunggu"><h1>Akunmu menunggu persetujuan</h1><p>Halo ${esc(saya.nama || "@" + saya.username)}, pendaftaranmu sudah masuk. Dashboard terbuka setelah admin menyetujui akun ini.</p><div class="aksi"><a class="tombol" href="index.html">Kembali ke situs</a><button class="tombol polos" id="keluar">Keluar</button></div></div>`;
-    document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "index.html"; }; return;
+    app.innerHTML = `<div class="tunggu"><h1>Akunmu menunggu persetujuan</h1><p>Halo ${esc(saya.nama || "@" + saya.username)}, pendaftaranmu sudah masuk. Dashboard terbuka setelah admin menyetujui akun ini.</p><div class="aksi"><a class="tombol" href="./">Kembali ke situs</a><button class="tombol polos" id="keluar">Keluar</button></div></div>`;
+    document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "./"; }; return;
   }
 
   /* ---------- Bantu ---------- */
@@ -148,12 +148,12 @@
   /* ---------- Kerangka ---------- */
   const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ["artikel", "Artikel"], ...(anggota ? [] : [["kajian", "Kajian"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : []), ["akun", "Akun saya"]];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
-    <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="index.html">Lihat situs</a><button id="keluar">Keluar</button>
+    <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <div class="akunku"><b>${esc(saya.nama || "@" + saya.username)}</b>${STATUS[saya.peran]}${saya.divisi ? "<br>" + esc(saya.divisi) : ""}</div></aside>
     <main class="ruang">${WA.contoh ? '<div class="pita"><span>Mode contoh. Data hanya tersimpan di peramban ini dan bisa hilang.</span><button id="ulangi">Kembalikan data contoh</button></div>' : ""}<div id="isi"></div></main></div>`;
   const isi = document.getElementById("isi"), sisi = app.querySelector(".sisi"), bukaSisi = app.querySelector(".buka-sisi");
   bukaSisi.onclick = () => bukaSisi.setAttribute("aria-expanded", sisi.classList.toggle("terbuka"));
-  document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "index.html"; };
+  document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "./"; };
   if (WA.contoh) document.getElementById("ulangi").onclick = async () => { if (await tanya("Kembalikan data contoh?", "Semua perubahan percobaanmu di peramban ini akan dihapus.", "Kembalikan")) { akun.ulangi(); buka(); } };
   const lencanaMenu = async () => {
     if (!admin) return;
@@ -221,7 +221,7 @@
       const boleh = x => admin || (x.pembuat === saya.id && x.status !== "terbit");
       const antre = r.filter(x => x.status === "diajukan").length;
       return [atas(N, admin ? (antre ? `Ada ${antre} tulisan yang diajukan dan menunggu tinjauanmu.` : "Tulis, tinjau, dan terbitkan ke situs.") : "Tulis drafmu, lalu ajukan ke admin. Admin yang menerbitkannya ke situs.", `<button class="tombol" id="baru">Tulis ${N.toLowerCase()}</button>`) +
-        `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th>Judul</th><th>Tanggal</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td><b>${esc(x.judul)}</b><small>${esc([x.penulis, x.topik].filter(Boolean).join(", "))}</small></td><td>${tgl(x.tanggal, 1)}</td><td>${lencana(x.status)}</td><td><span class="aksi-baris">${admin && x.status === "diajukan" ? `<button class="tombol kecil" data-terbit data-id="${x.id}">Terbitkan</button>` : ""}<a class="tombol polos kecil" href="baca.html?t=${encodeURIComponent(x.slug)}" target="_blank">Lihat</a>${boleh(x) ? `<button class="tombol polos kecil" data-ubah data-id="${x.id}">Sunting</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button>` : ""}</span></td></tr>`).join("")}</tbody></table>` : `Belum ada ${N.toLowerCase()}. Mulai dengan menulis draf pertama.`}</div>`,
+        `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th>Judul</th><th>Tanggal</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td><b>${esc(x.judul)}</b><small>${esc([x.penulis, x.topik].filter(Boolean).join(", "))}</small></td><td>${tgl(x.tanggal, 1)}</td><td>${lencana(x.status)}</td><td><span class="aksi-baris">${admin && x.status === "diajukan" ? `<button class="tombol kecil" data-terbit data-id="${x.id}">Terbitkan</button>` : ""}<a class="tombol polos kecil" href="baca?t=${encodeURIComponent(x.slug)}" target="_blank">Lihat</a>${boleh(x) ? `<button class="tombol polos kecil" data-ubah data-id="${x.id}">Sunting</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button>` : ""}</span></td></tr>`).join("")}</tbody></table>` : `Belum ada ${N.toLowerCase()}. Mulai dengan menulis draf pertama.`}</div>`,
       () => {
         klik("#baru", () => borang("tulisan", { jenis, status: "draf", penulis: saya.nama || saya.username, tanggal: hariIni() }, `Tulis ${N.toLowerCase()}`, buka));
         klik("[data-ubah]", async i => { const x = await coba(() => data.satu("tulisan", { id: i })); if (x) borang("tulisan", x, `Sunting ${N.toLowerCase()}`, buka); });

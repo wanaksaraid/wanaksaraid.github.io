@@ -21,7 +21,7 @@ Semua akun, artikel, proyek, dan pesan disimpan di **Supabase**, sebuah database
 2. Buka **SQL Editor > New query**. Tempel seluruh isi `database/skema.sql`, lalu tekan **Run**.
 3. Buka **Authentication > URL Configuration**:
    - **Site URL**: `https://wanaksaraid.github.io`
-   - **Redirect URLs**: tambahkan `https://wanaksaraid.github.io/masuk.html`
+   - **Redirect URLs**: tambahkan `https://wanaksaraid.github.io/**`
 4. Buka **Project Settings > API Keys**. Salin **Project URL** dan kunci **publishable** (atau **anon**).
 5. Di GitHub, sunting `js/config.js` dan isi `supabaseUrl` serta `supabaseKey`.
 

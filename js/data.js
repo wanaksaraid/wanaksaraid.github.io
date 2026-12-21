@@ -1,6 +1,9 @@
 /* Lapisan data. Seluruh halaman hanya bicara lewat WA.data dan WA.akun,
    baik saat memakai Supabase maupun mode contoh (localStorage). */
 (function () {
+  // Alamat lama seperti /artikel.html ditampilkan sebagai /artikel
+  if (location.protocol === "https:" && /\.html$/.test(location.pathname))
+    history.replaceState(null, "", location.pathname.replace(/(index)?\.html$/, "") + location.search + location.hash);
   const cfg = window.WA_CONFIG || {};
   const WA = (window.WA = window.WA || {});
   WA.cfg = cfg;
@@ -167,12 +170,12 @@
         },
         async daftar(email, username, sandi) {
           if (!(await jalan(sb.rpc("username_tersedia", { nama_pengguna: username })))) throw new Error("username");
-          const d = await jalan(sb.auth.signUp({ email, password: sandi, options: { data: { username }, emailRedirectTo: halaman("masuk.html") } }));
+          const d = await jalan(sb.auth.signUp({ email, password: sandi, options: { data: { username }, emailRedirectTo: halaman("masuk") } }));
           if (d.user && d.user.identities && !d.user.identities.length) throw new Error("User already registered");
           return !!d.session;
         },
-        async google() { await jalan(sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: halaman("masuk.html") } })); },
-        async lupa(email) { await jalan(sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: halaman("masuk.html") })); },
+        async google() { await jalan(sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: halaman("masuk") } })); },
+        async lupa(email) { await jalan(sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: halaman("masuk") })); },
         async usernameTersedia(u) { return await jalan(sb.rpc("username_tersedia", { nama_pengguna: u })); },
         async metode() { const { data } = await sb.auth.getUser(); return (data.user?.identities || []).map(i => i.provider); },
         saatPemulihan(f) { sb.auth.onAuthStateChange(e => e === "PASSWORD_RECOVERY" && f()); },

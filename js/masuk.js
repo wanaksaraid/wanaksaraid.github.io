@@ -2,7 +2,7 @@
   const WA = window.WA, $ = s => document.querySelector(s), kabar = $("#kabar");
   $(".merek").insertAdjacentHTML("afterbegin", `<img src="aset/logo.svg" width="48" height="32" alt="">`);
   const bilang = (t, salah) => { kabar.hidden = false; kabar.className = "kabar" + (salah ? " salah" : ""); kabar.textContent = t; };
-  const lanjut = () => (location.href = "dashboard.html");
+  const lanjut = () => (location.href = "dashboard");
   const google = !!WA.cfg.loginGoogle;
   const tampil = nama => {
     ["masuk", "daftar", "sandi"].forEach(n => ($("#form-" + n).hidden = n !== nama));
