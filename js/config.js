@@ -8,8 +8,8 @@ window.WA_CONFIG = {
   // Selama masih kosong, situs berjalan dalam MODE CONTOH.
   // Pakai kunci "publishable" (atau "anon"). JANGAN pernah menaruh
   // kunci "secret" atau "service_role" di sini.
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://dbcddibnmvccljziaitr.supabase.co",
+  supabaseKey: "sb_publishable_iDi2MKnIDDj7DKm4A5v_EA_oNVAr6U5",
 
   nama: "Wana Aksara Indonesia",
   instagram: "wanaksara.id",
