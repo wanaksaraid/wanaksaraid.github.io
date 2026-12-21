@@ -9,7 +9,7 @@
   try { saya = await akun.saya(); } catch (e) { app.innerHTML = `<div class="tunggu"><h1>Dashboard belum bisa dibuka</h1><p>${esc(WA.pesanGalat(e))}</p><button class="tombol" onclick="location.reload()">Coba lagi</button></div>`; return; }
   if (!saya) { location.replace("masuk"); return; }
   const admin = saya.peran === "admin", pengurus = admin || saya.peran === "pengurus", anggota = saya.peran === "anggota";
-  const DIVISI = window.WA_DIVISI || [];
+  const DIVISI = window.WA_DIVISI || [], SDG = window.WA_SDG || [], JENIS = ["Carousel", "Infografis", "Artikel", "Story", "Reels", "Single post"];
   if (saya.peran === "nonaktif") {
     app.innerHTML = `<div class="tunggu"><h1>Akunmu tidak aktif</h1><p>Hubungi admin Wana Aksara Indonesia kalau menurutmu ini keliru.</p><div class="aksi"><a class="tombol" href="./">Kembali ke situs</a><button class="tombol polos" id="keluar">Keluar</button></div></div>`;
     document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "./"; }; return;
@@ -20,10 +20,11 @@
   }
 
   /* ---------- Bantu ---------- */
-  const STATUS = { rencana: "Rencana", berjalan: "Berjalan", tertunda: "Tertunda", selesai: "Selesai", belum: "Belum mulai", dikerjakan: "Dikerjakan", draf: "Draf", diajukan: "Diajukan", terbit: "Terbit", menunggu: "Menunggu", anggota: "Anggota", pengurus: "Pengurus", admin: "Admin", nonaktif: "Nonaktif" };
+  const STATUS = { rencana: "Rencana", berjalan: "Berjalan", tertunda: "Tertunda", selesai: "Selesai", belum: "Belum mulai", dikerjakan: "Dikerjakan", draf: "Draf", diajukan: "Diajukan", terbit: "Terbit", menunggu: "Menunggu", anggota: "Anggota", pengurus: "Pengurus", admin: "Admin", nonaktif: "Nonaktif", tinggi: "Tinggi", sedang: "Sedang", rendah: "Rendah", diproses: "Diproses", ditolak: "Ditolak" };
   const lencana = s => `<span class="status ${esc(s)}">${STATUS[s] || esc(s)}</span>`;
   const hariIni = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const telat = (t, s) => t && s !== "selesai" && t < hariIni();
+  const tgl2 = t => tgl(t, 1);
   const tenggat = (t, s) => (t ? `<small class="${telat(t, s) ? "telat" : ""}">${telat(t, s) ? "Lewat tenggat " : "Tenggat "}${tgl(t, 1)}</small>` : "<small>Tanpa tenggat</small>");
   const persen = t => (t.length ? Math.round((100 * t.filter(x => x.status === "selesai").length) / t.length) : 0);
   const bar = n => `<div class="bar" role="progressbar" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100" aria-label="Kemajuan"><i style="width:${n}%"></i></div>`;
@@ -69,18 +70,23 @@
     ],
     tim: [{ k: "nama", n: "Nama", wajib: 1 }, { k: "jabatan", n: "Jabatan", wajib: 1, pilihan: [["", "Pilih jabatan"], ...DIVISI.map(d => [d, d])] }, { k: "linkedin", n: "Tautan LinkedIn", bantu: "Salin dari profil LinkedIn, misalnya https://www.linkedin.com/in/nama-kamu" }, { k: "foto", n: "Foto", jenis: "gambar" }, { k: "urutan", n: "Urutan tampil", jenis: "number" }],
     proyek: [
-      { k: "nama", n: "Nama proyek", wajib: 1 }, { k: "deskripsi", n: "Deskripsi", jenis: "panjang" },
+      { k: "nama", n: "Nama proyek", wajib: 1 }, { k: "deskripsi", n: "Deskripsi singkat", jenis: "panjang" },
+      { k: "lokasi", n: "Nama lokasi", bantu: "Misalnya Desa Mandrajaya, Kabupaten Sukabumi" }, { k: "koordinat", n: "Titik GPS", jenis: "peta" },
+      { pasang: [{ k: "mulai", n: "Tanggal mulai", jenis: "date" }, { k: "tenggat", n: "Tanggal selesai", jenis: "date" }] },
       { pasang: [{ k: "penanggung", n: "Penanggung jawab" }, { k: "status", n: "Status", pilihan: ["rencana", "berjalan", "tertunda", "selesai"] }] },
-      { pasang: [{ k: "mulai", n: "Mulai", jenis: "date" }, { k: "tenggat", n: "Tenggat", jenis: "date" }] }
-    ],
-    tugas: [{ k: "judul", n: "Tugas", wajib: 1 }, { pasang: [{ k: "petugas", n: "Dikerjakan oleh" }, { k: "tenggat", n: "Tenggat", jenis: "date" }] }, { k: "status", n: "Status", pilihan: ["belum", "dikerjakan", "selesai"] }]
+      { k: "sdgs", n: "Poin SDGs", jenis: "sdgs" },
+      { k: "program", n: "Program kegiatan", jenis: "panjang", baris: 6, bantu: "Tulis satu kegiatan per baris, misalnya Survei lokasi, lalu Pembibitan, lalu Penanaman." }
+    ]
   };
   const isian = (f, b) => {
     if (f.pasang) return `<div class="dua-isian">${f.pasang.map(x => isian(x, b)).join("")}</div>`;
     if ((f.admin && !admin) || (f.hanya && f.hanya !== b.jenis)) return "";
-    const v = b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
-    if (f.jenis === "panjang") return `<label class="isian">${f.n}<textarea ${a} rows="3">${esc(v)}</textarea>${bantu}</label>`;
-    if (f.pilihan) return `<label class="isian">${f.n}<select ${a}>${(v && !f.pilihan.some(p => (Array.isArray(p) ? p[0] : p) === v) ? [[v, v], ...f.pilihan] : f.pilihan).map(p => (Array.isArray(p) ? p : [p, STATUS[p]])).map(([x, y]) => `<option value="${x}"${x === v ? " selected" : ""}>${y}</option>`).join("")}</select>${bantu}</label>`;
+    const v = f.bool ? (b[f.k] ? "ya" : "tidak") : b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
+    if (f.jenis === "panjang") return `<label class="isian">${f.n}<textarea ${a} rows="${f.baris || 3}">${esc(v)}</textarea>${bantu}</label>`;
+    if (f.jenis === "sdgs") return `<fieldset class="isian sdg-pilih"><legend>${f.n}</legend>${SDG.map(([n, nm, w]) => `<label style="--w:${w}"><input type="checkbox" name="sdgs" value="${n}"${(b.sdgs || []).includes(n) ? " checked" : ""}><span class="sdg-no">${n}</span>${esc(nm)}</label>`).join("")}</fieldset>`;
+    if (f.jenis === "peta") return `<div class="isian"><span>${f.n}</span><div class="peta peta-pilih"></div><input name="koordinat" value="${b.lat != null ? `${b.lat}, ${b.lng}` : ""}" placeholder="-6.5571, 106.7317" inputmode="decimal" aria-label="Koordinat lintang, bujur"><small>Klik peta untuk menaruh titik, atau tempel koordinat dari Google Maps (klik kanan pada lokasi, lalu klik angkanya).</small></div>`;
+    if (f.grup) return `<label class="isian">${f.n}<select ${a}><option value="">Pilih</option>${f.grup.filter(([, d]) => d.length).map(([g, d]) => `<optgroup label="${esc(g)}">${d.map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</optgroup>`).join("")}${v && !f.grup.some(([, d]) => d.includes(v)) ? `<option selected>${esc(v)}</option>` : ""}</select>${bantu}</label>`;
+    if (f.pilihan) return `<label class="isian">${f.n}<select ${a}>${(v && !f.pilihan.some(p => (Array.isArray(p) ? p[0] : p) === v) ? [[v, v], ...f.pilihan] : f.pilihan).map(p => (Array.isArray(p) ? p : [p, STATUS[p] || p])).map(([x, y]) => `<option value="${x}"${x === v ? " selected" : ""}>${y}</option>`).join("")}</select>${bantu}</label>`;
     if (f.jenis === "gambar" || f.jenis === "pdf") return `<div class="isian"><span>${f.n}</span><div class="unggah" data-unggah="${f.jenis}"><input type="hidden" ${a} value="${esc(v)}"><span class="lihat">${f.jenis === "gambar" && WA.url(v) ? `<img src="${WA.url(v)}" alt="">` : v ? "Berkas terpasang" : ""}</span><button type="button" class="tombol polos kecil">${v ? "Ganti" : "Pilih"} ${f.jenis === "gambar" ? "gambar" : "PDF"}</button>${v ? '<button type="button" class="tombol polos kecil" data-lepas>Lepas</button>' : ""}<input type="file" accept="${f.jenis === "gambar" ? "image/*" : "application/pdf"}" hidden></div></div>`;
     if (f.jenis === "naskah") return `<div class="isian"><span>${f.n}</span><div class="penyunting"><div class="alat">
       ${[["## ", "Judul bagian"], ["**", "Tebal"], ["*", "Miring"], ["- ", "Daftar"], ["> ", "Kutipan"], ["tautan", "Tautan"], ["gambar", "Gambar"]].map(([t, n]) => `<button type="button" data-alat="${t}">${n}</button>`).join("")}<input type="file" accept="image/*" hidden></div>
@@ -88,10 +94,11 @@
     return `<label class="isian">${f.n}<input type="${f.jenis || "text"}" ${a} value="${esc(v)}">${bantu}</label>`;
   };
 
-  function borang(tabel, b, judul, selesai) {
-    const d = document.createElement("dialog");
-    if (tabel === "tulisan") d.className = "lebar";
-    d.innerHTML = `<form><h2>${esc(judul)}</h2>${ISIAN[tabel].map(f => isian(f, b)).join("")}<div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Simpan</button></div></form>`;
+  function borang(tabel, b, judul, selesai, khusus) {
+    const d = document.createElement("dialog"), daftarIsian = khusus || ISIAN[tabel];
+    const rata = daftarIsian.flatMap(f => f.pasang || [f]);
+    if (tabel === "tulisan" || tabel === "proyek") d.className = "lebar";
+    d.innerHTML = `<form><h2>${esc(judul)}</h2>${daftarIsian.map(f => isian(f, b)).join("")}<div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Simpan</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
     const f = d.querySelector("form"); let berubah = false, sibuk = 0;
     f.addEventListener("input", () => (berubah = true));
@@ -112,6 +119,17 @@
         if (h) { nilai.value = h; berubah = true; u.querySelector(".lihat").innerHTML = u.dataset.unggah === "gambar" ? `<img src="${WA.url(h)}" alt="">` : "Berkas terpasang"; }
       };
     });
+    const pp = d.querySelector(".peta-pilih");
+    if (pp && window.L) {
+      const ko = d.querySelector("[name=koordinat]"), baca = () => { const m = ko.value.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/); return m ? [+m[1], +m[2]] : null; };
+      const awal = baca(), m = L.map(pp, { scrollWheelZoom: false }).setView(awal || [-2.5, 118], awal ? 11 : 4);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+      let tanda = awal ? L.circleMarker(awal, { radius: 9, color: "#0F3D2E", fillColor: "#F07A4A", fillOpacity: 1, weight: 3 }).addTo(m) : null;
+      const taruh = ll => { if (tanda) tanda.setLatLng(ll); else tanda = L.circleMarker(ll, { radius: 9, color: "#0F3D2E", fillColor: "#F07A4A", fillOpacity: 1, weight: 3 }).addTo(m); };
+      m.on("click", e => { taruh(e.latlng); ko.value = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`; berubah = true; });
+      ko.addEventListener("change", () => { const k = baca(); if (k) { taruh(k); m.setView(k, Math.max(m.getZoom(), 11)); } });
+      setTimeout(() => m.invalidateSize(), 60);
+    }
     const naskah = d.querySelector(".penyunting");
     if (naskah) {
       const t = naskah.querySelector("textarea"), p = naskah.querySelector(".prosa"), g = naskah.querySelector("[type=file]");
@@ -130,8 +148,17 @@
     }
     f.onsubmit = async e => {
       e.preventDefault(); if (sibuk) return sapa("Tunggu sampai unggahan selesai.", true);
-      const isi = { ...Object.fromEntries(new FormData(f)) }, k = f.querySelector(".kaki-dialog .tombol:last-child");
-      for (const x of ["mulai", "selesai", "tenggat"]) if (x in isi && !isi[x]) isi[x] = null;
+      const fd = new FormData(f), isi = { ...Object.fromEntries(fd) }, k = f.querySelector(".kaki-dialog .tombol:last-child");
+      for (const x of ["mulai", "selesai", "tenggat", "tanggal_surat"]) if (x in isi && !isi[x]) isi[x] = null;
+      for (const x of Object.keys(isi)) if (x.endsWith("_id") && x !== "proyek_id" && !isi[x]) isi[x] = null;
+      rata.filter(x => x.bool).forEach(x => (isi[x.k] = isi[x.k] === "ya"));
+      if (rata.some(x => x.jenis === "sdgs")) isi.sdgs = fd.getAll("sdgs").map(Number);
+      if ("koordinat" in isi) {
+        const t = isi.koordinat.trim(), m = t.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/); delete isi.koordinat;
+        if (t && !m) return sapa("Koordinat belum benar. Tulis lintang dan bujur, misalnya -6.5571, 106.7317", true);
+        if (m && (Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180)) return sapa("Koordinat di luar jangkauan. Lintang -90 sampai 90, bujur -180 sampai 180.", true);
+        isi.lat = m ? +m[1] : null; isi.lng = m ? +m[2] : null;
+      }
       if ("urutan" in isi) isi.urutan = parseInt(isi.urutan) || 0;
       if (isi.linkedin) { isi.linkedin = isi.linkedin.trim(); if (!/^https?:\/\//i.test(isi.linkedin)) isi.linkedin = "https://" + isi.linkedin; if (!/^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(isi.linkedin)) return sapa("Tautan LinkedIn harus diawali https://www.linkedin.com/", true); }
       if (tabel === "kegiatan") isi.terbit = isi.terbit === "ya";
@@ -145,8 +172,144 @@
     };
   }
 
+  /* ---------- Bantu: proyek, peta, tugas, COPM ---------- */
+  const kemajuanProyek = async () => Object.fromEntries((await data.rpc("ringkasan_tugas")).map(x => [x.proyek_id, x]));
+  const persenProyek = (rk, id) => (rk[id] && rk[id].total ? Math.round((100 * rk[id].selesai) / rk[id].total) : 0);
+  let cachePengurus = null;
+  const daftarPengurus = async () => (cachePengurus = cachePengurus || (await data.rpc("daftar_pengurus")));
+  // Tugas yang boleh dilihat: pemberi, penerima, dan admin (database juga menyaringnya)
+  const tugasTerlihat = async proyek => (await data.daftar("tugas", proyek ? { saring: { proyek_id: proyek }, urut: "tenggat" } : { urut: "tenggat" }))
+    .filter(x => admin || x.pembuat === saya.id || x.petugas_id === saya.id);
+  const chipSdg = (daftar, panjang) => ((daftar || []).length ? `<div class="sdg-chip">${SDG.filter(([n]) => daftar.includes(n)).map(([n, nm, w]) => `<span style="--w:${w}" title="SDG ${n}: ${esc(nm)}">${panjang ? `${n}. ${esc(nm)}` : `SDG ${n}`}</span>`).join("")}</div>` : "");
+  const durasi = p => {
+    if (!p.mulai && !p.tenggat) return "Tanggal belum ditentukan";
+    if (!p.mulai || !p.tenggat) return p.mulai ? "Mulai " + tgl2(p.mulai) : "Selesai " + tgl2(p.tenggat);
+    const hari = Math.round((new Date(p.tenggat) - new Date(p.mulai)) / 864e5) + 1;
+    return `${tgl2(p.mulai)} sampai ${tgl2(p.tenggat)} (${hari >= 60 ? "sekitar " + Math.round(hari / 30) + " bulan" : hari + " hari"})`;
+  };
+  const WARNA = { rencana: "#F2C14E", berjalan: "#1F7A4D", tertunda: "#D3110B", selesai: "#0F3D2E" };
+  function buatPeta(el, daftar, zoom) {
+    if (!window.L) { el.innerHTML = '<p class="samar">Peta belum bisa dimuat.</p>'; return; }
+    const m = L.map(el, { scrollWheelZoom: false });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
+    const titik = daftar.map(p => {
+      const t = L.circleMarker([p.lat, p.lng], { radius: 9, color: "#fff", weight: 2, fillColor: WARNA[p.status] || "#F07A4A", fillOpacity: 1 }).addTo(m);
+      const a = document.createElement("div"); a.className = "peta-pop";
+      a.innerHTML = `<b>${esc(p.nama)}</b><span>${esc(p.lokasi || "")}</span><span>${STATUS[p.status] || ""}</span>${daftar.length > 1 ? `<a href="#proyek/${esc(p.id)}">Buka proyek</a>` : ""}`;
+      t.bindPopup(a); return [p.lat, p.lng];
+    });
+    if (titik.length === 1) m.setView(titik[0], zoom || 9); else m.fitBounds(titik, { padding: [30, 30], maxZoom: 10 });
+    setTimeout(() => m.invalidateSize(), 80);
+  }
+  const PRIORITAS = ["tinggi", "sedang", "rendah"];
+  const isianTugas = para => [
+    { k: "judul", n: "Judul tugas", wajib: 1 },
+    { k: "deskripsi", n: "Deskripsi tugas", jenis: "panjang", baris: 4, bantu: "Apa yang harus dikerjakan dan hasil seperti apa yang diharapkan." },
+    { pasang: [{ k: "petugas_id", n: "Untuk siapa", wajib: 1, pilihan: [["", "Pilih pengurus"], ...para.map(p => [p.id, p.nama + (p.divisi ? `, ${p.divisi}` : "")])] }, { k: "prioritas", n: "Prioritas", pilihan: PRIORITAS }] },
+    { k: "tenggat", n: "Deadline", jenis: "date", wajib: 1 }
+  ];
+  const isianSurat = () => [
+    ...(admin ? [{ pasang: [{ k: "nomor", n: "Nomor surat", bantu: "Diisi admin" }, { k: "status", n: "Status", pilihan: ["diajukan", "diproses", "selesai", "ditolak"] }] }] : []),
+    { k: "perihal", n: "Perihal surat", wajib: 1 }, { k: "tujuan", n: "Tujuan surat", wajib: 1, bantu: "Nama atau jabatan penerima, misalnya Dekan Fakultas Kehutanan dan Lingkungan IPB" },
+    { pasang: [{ k: "tanggal_surat", n: "Tanggal surat", jenis: "date", wajib: 1 }, { k: "lampiran", n: "Lampiran", bool: 1, pilihan: [["tidak", "Tidak ada"], ["ya", "Ada"]] }] },
+    { k: "catatan", n: "Catatan", jenis: "panjang", bantu: "Hal yang perlu diketahui admin, misalnya siapa yang menandatangani." }
+  ];
+  const isianDesain = (proyek, para) => [
+    { pasang: [{ k: "tenggat", n: "Tanggal (deadline)", jenis: "date", wajib: 1 }, { k: "divisi", n: "Divisi atau proyek", wajib: 1, grup: [["Divisi", DIVISI], ["Proyek", proyek]] }] },
+    { pasang: [{ k: "nama", n: "Nama pengaju", wajib: 1 }, { k: "jenis", n: "Jenis konten", pilihan: JENIS }] },
+    { pasang: [{ k: "judul", n: "Judul konten", wajib: 1 }, { k: "prioritas", n: "Prioritas", pilihan: ["High", "Medium", "Low"] }] },
+    { k: "isi", n: "Isi konten", jenis: "panjang", baris: 7, bantu: "Tulis isi kontennya, atau tempel tautan Google Docs." },
+    ...(admin ? [{ pasang: [{ k: "pic_id", n: "PIC", pilihan: [["", "Belum ditentukan"], ...para.map(p => [p.id, p.nama])] }, { k: "status", n: "Status", pilihan: ["To Do", "In Progress", "In Review", "Done"] }] }, { k: "unggah", n: "Uploaded", pilihan: ["Queue", "Done"] }] : [])
+  ];
+  const tautkan = t => esc(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  function lihatDesain(x) {
+    const d = document.createElement("dialog");
+    d.innerHTML = `<form method="dialog"><h2>${esc(x.judul)}</h2><dl class="detail">
+      <div><dt>Deadline</dt><dd>${tgl2(x.tenggat)}</dd></div><div><dt>Divisi atau proyek</dt><dd>${esc(x.divisi)}</dd></div>
+      <div><dt>Jenis konten</dt><dd>${esc(x.jenis)}</dd></div><div><dt>Prioritas</dt><dd><span class="prioritas ${esc(x.prioritas)}">${esc(x.prioritas)}</span></dd></div>
+      <div><dt>Pengaju</dt><dd>${esc(x.nama)}</dd></div><div><dt>PIC</dt><dd>${esc(x.pic) || "Belum ditentukan"}</dd></div>
+      <div><dt>Status</dt><dd>${esc(x.status)}, uploaded: ${esc(x.unggah)}</dd></div></dl>
+      <h3>Isi konten</h3><div class="isi-desain">${x.isi ? tautkan(x.isi) : '<span class="samar">Belum diisi.</span>'}</div>
+      <div class="kaki-dialog"><button class="tombol">Tutup</button></div></form>`;
+    document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+  }
+  function kartuTugas(x, namaPengurus, proyek) {
+    const pemberi = admin || x.pembuat === saya.id, penerima = x.petugas_id === saya.id;
+    return `<article class="tugas prioritas-${esc(x.prioritas || "sedang")}" data-id="${x.id}">
+      <div class="tugas-atas"><span class="prioritas ${esc(x.prioritas || "sedang")}">${STATUS[x.prioritas] || "Sedang"}</span>${proyek ? `<small>${esc(proyek)}</small>` : ""}</div>
+      <b>${esc(x.judul)}</b>${x.deskripsi ? `<p class="tugas-desk">${esc(x.deskripsi)}</p>` : ""}
+      <small>Untuk ${esc(x.petugas || "-")}${namaPengurus[x.pembuat] ? `, dari ${esc(namaPengurus[x.pembuat])}` : ""}</small>${tenggat(x.tenggat, x.status)}
+      ${x.tautan ? `<a class="hasil" href="${WA.url(x.tautan)}" target="_blank" rel="noopener">Lihat hasil yang dikumpulkan</a>${x.dikumpulkan ? `<small>Dikumpulkan ${tgl(x.dikumpulkan)}</small>` : ""}` : ""}
+      <div>${penerima && x.status !== "selesai" ? `<button class="tombol kecil" data-kumpul>${x.tautan ? "Ganti tautan" : "Kumpulkan"}</button>` : ""}
+      ${pemberi ? `<select aria-label="Status ${esc(x.judul)}" data-status>${["belum", "dikerjakan", "selesai"].map(y => `<option value="${y}"${y === x.status ? " selected" : ""}>${STATUS[y]}</option>`).join("")}</select><button data-ubah-t>Ubah</button><button data-buang-t>Hapus</button>` : ""}</div></article>`;
+  }
+  function pasangTugas(t, para) {
+    isi.querySelectorAll(".tugas[data-id]").forEach(el => {
+      const x = t.find(y => y.id === el.dataset.id); if (!x) return;
+      const st = el.querySelector("[data-status]");
+      if (st) st.onchange = async () => { if (await coba(() => data.simpan("tugas", { id: x.id, status: st.value }))) sapa("Dipindah ke " + STATUS[st.value]); buka(); };
+      const u = el.querySelector("[data-ubah-t]"); if (u) u.onclick = () => borang("tugas", x, "Ubah tugas", buka, isianTugas(para));
+      const h = el.querySelector("[data-buang-t]"); if (h) h.onclick = async () => { if (await tanya("Hapus tugas ini?", `"${x.judul}" akan dihapus permanen.`, "Hapus tugas")) if ((await coba(() => data.hapus("tugas", x.id))) !== false) { sapa("Tugas dihapus"); buka(); } };
+      const k = el.querySelector("[data-kumpul]"); if (k) k.onclick = () => kumpulkan(x);
+    });
+  }
+  function kumpulkan(x) {
+    const d = document.createElement("dialog");
+    d.innerHTML = `<form><h2>Kumpulkan tugas</h2><p><b>${esc(x.judul)}</b></p>${x.deskripsi ? `<p class="samar">${esc(x.deskripsi)}</p>` : ""}
+      <label class="isian">Tautan hasil kerja<input name="tautan" type="url" required placeholder="https://drive.google.com/..." value="${esc(x.tautan || "")}"><small>Google Drive, Docs, Canva, atau tautan lain. Pastikan aksesnya terbuka untuk pemberi tugas.</small></label>
+      <div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Kumpulkan</button></div></form>`;
+    document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+    d.querySelector("[data-batal]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); const v = e.target.tautan.value.trim();
+      if (!/^https?:\/\//i.test(v)) return sapa("Tautan harus diawali https://", true);
+      if (await coba(() => data.simpan("tugas", { id: x.id, tautan: v }))) { d.close(); sapa("Tugas dikumpulkan. Statusnya sekarang Dikerjakan."); buka(); }
+    };
+  }
+  const JENIS_TANYA = [["teks", "Jawaban singkat"], ["paragraf", "Paragraf"], ["pilihan", "Pilihan ganda"], ["email", "Email"], ["telepon", "Nomor telepon"], ["tautan", "Tautan"], ["angka", "Angka"]];
+  function isianDaftar(f, i, lama) {
+    const v = lama ? (lama.jawaban || {})[f.label] ?? "" : "", a = `name="f${i}"${f.wajib ? " required" : ""}`;
+    const tipe = { email: "email", telepon: "tel", tautan: "url", angka: "number" }[f.jenis] || "text";
+    const kontrol = f.jenis === "paragraf" ? `<textarea ${a} rows="3">${esc(v)}</textarea>`
+      : f.jenis === "pilihan" ? `<select ${a}><option value="">Pilih</option>${(f.opsi || []).map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+      : `<input type="${tipe}" ${a} value="${esc(v)}">`;
+    return `<label>${esc(f.label)}${f.wajib ? "" : " <small>(boleh dikosongkan)</small>"}${kontrol}</label>`;
+  }
+  function aturPendaftaran(p) {
+    const d = document.createElement("dialog"); d.className = "lebar";
+    let daftar = JSON.parse(JSON.stringify(p.formulir || []));
+    const baris = (f, i) => `<div class="pertanyaan" data-i="${i}"><input aria-label="Pertanyaan ${i + 1}" placeholder="Tulis pertanyaan" value="${esc(f.label || "")}" data-k="label">
+      <select aria-label="Jenis jawaban" data-k="jenis">${JENIS_TANYA.map(([k, n]) => `<option value="${k}"${k === f.jenis ? " selected" : ""}>${n}</option>`).join("")}</select>
+      <label class="centang"><input type="checkbox" data-k="wajib"${f.wajib ? " checked" : ""}> Wajib</label><button type="button" class="tombol bahaya kecil" data-hapus>Hapus</button>
+      <input class="opsi" aria-label="Pilihan jawaban" placeholder="Pilihan jawaban, pisahkan dengan koma" value="${esc((f.opsi || []).join(", "))}" data-k="opsi"${f.jenis === "pilihan" ? "" : " hidden"}></div>`;
+    const gambar = () => { d.querySelector(".daftar-tanya").innerHTML = daftar.map(baris).join("") || '<p class="samar">Belum ada pertanyaan tambahan. Nama dan email pendaftar tetap tercatat.</p>'; };
+    const ambil = () => d.querySelectorAll(".pertanyaan").forEach(r => { const f = daftar[r.dataset.i]; f.label = r.querySelector("[data-k=label]").value.trim(); f.jenis = r.querySelector("[data-k=jenis]").value; f.wajib = r.querySelector("[data-k=wajib]").checked; f.opsi = r.querySelector("[data-k=opsi]").value.split(",").map(x => x.trim()).filter(Boolean); });
+    d.innerHTML = `<form><h2>Formulir pendaftaran</h2><p class="samar">${esc(p.nama)}</p>
+      <label class="saklar"><input type="checkbox" name="buka"${p.pendaftaran_buka ? " checked" : ""}> Pendaftaran dibuka untuk anggota dan pengurus</label>
+      <h3>Pertanyaan</h3><div class="daftar-tanya"></div><button type="button" class="tombol polos kecil" id="tambah-tanya">Tambah pertanyaan</button>
+      <div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Simpan formulir</button></div></form>`;
+    document.body.append(d); gambar(); d.showModal(); d.onclose = () => d.remove();
+    d.querySelector("[data-batal]").onclick = () => d.close();
+    d.querySelector("#tambah-tanya").onclick = () => { ambil(); daftar.push({ label: "", jenis: "teks", wajib: true, opsi: [] }); gambar(); d.querySelector(".pertanyaan:last-child input").focus(); };
+    d.querySelector(".daftar-tanya").addEventListener("click", e => { if (e.target.dataset.hapus !== undefined) { ambil(); daftar.splice(+e.target.closest(".pertanyaan").dataset.i, 1); gambar(); } });
+    d.querySelector(".daftar-tanya").addEventListener("change", e => { if (e.target.dataset.k === "jenis") e.target.closest(".pertanyaan").querySelector(".opsi").hidden = e.target.value !== "pilihan"; });
+    d.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); ambil();
+      if (daftar.some(f => !f.label)) return sapa("Ada pertanyaan yang masih kosong.", true);
+      if (new Set(daftar.map(f => f.label.toLowerCase())).size !== daftar.length) return sapa("Ada dua pertanyaan yang sama persis.", true);
+      if (daftar.some(f => f.jenis === "pilihan" && !f.opsi.length)) return sapa("Pertanyaan pilihan ganda perlu daftar pilihan.", true);
+      const formulir = daftar.map(f => ({ label: f.label, jenis: f.jenis, wajib: f.wajib, ...(f.jenis === "pilihan" ? { opsi: f.opsi } : {}) }));
+      if (await coba(() => data.simpan("proyek", { id: p.id, pendaftaran_buka: e.target.buka.checked, formulir }))) { d.close(); sapa("Formulir disimpan"); buka(); }
+    };
+  }
+  function unduhCsv(nama, baris) {
+    const sel = v => { const t = String(v ?? ""); return /[",\n;]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const blob = new Blob(["\ufeff" + baris.map(r => r.map(sel).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nama; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
   /* ---------- Kerangka ---------- */
-  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ["artikel", "Artikel"], ...(anggota ? [] : [["kajian", "Kajian"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : []), ["akun", "Akun saya"]];
+  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ...(anggota ? [] : [["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : []), ["akun", "Akun saya"]];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
     <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <div class="akunku"><b>${esc(saya.nama || "@" + saya.username)}</b>${STATUS[saya.peran]}${saya.divisi ? "<br>" + esc(saya.divisi) : ""}</div></aside>
@@ -156,10 +319,11 @@
   document.getElementById("keluar").onclick = async () => { await akun.keluar(); location.href = "./"; };
   if (WA.contoh) document.getElementById("ulangi").onclick = async () => { if (await tanya("Kembalikan data contoh?", "Semua perubahan percobaanmu di peramban ini akan dihapus.", "Kembalikan")) { akun.ulangi(); buka(); } };
   const lencanaMenu = async () => {
-    if (!admin) return;
+    if (!pengurus) return;
     try {
-      const [p, a, w] = await Promise.all([data.daftar("pesan", { saring: { dibaca: false } }), data.daftar("profil", { saring: { peran: "menunggu" } }), data.daftar("tulisan", { saring: { status: "diajukan" } })]);
-      [["pesan", p.length], ["anggota", a.length], ["artikel", w.filter(x => x.jenis === "artikel").length], ["kajian", w.filter(x => x.jenis === "kajian").length]].forEach(([k, n]) => { const m = sisi.querySelector(`[data-k=${k}]`); m.querySelector(".jumlah")?.remove(); if (n) m.insertAdjacentHTML("beforeend", `<span class="jumlah">${n}</span>`); });
+      const tg = (await tugasTerlihat()).filter(x => x.petugas_id === saya.id && x.status === "belum").length;
+      const [p, a, w, su, de] = admin ? await Promise.all([data.daftar("pesan", { saring: { dibaca: false } }), data.daftar("profil", { saring: { peran: "menunggu" } }), data.daftar("tulisan", { saring: { status: "diajukan" } }), data.daftar("surat", { saring: { status: "diajukan" } }), data.daftar("desain", { saring: { status: "To Do" } })]) : [[], [], [], [], []];
+      [["tugas", tg], ...(admin ? [["pesan", p.length], ["anggota", a.length], ["artikel", w.filter(x => x.jenis === "artikel").length], ["kajian", w.filter(x => x.jenis === "kajian").length], ["surat", su.length], ["desain", de.length]] : [])].forEach(([k, n]) => { const m = sisi.querySelector(`[data-k=${k}]`); m.querySelector(".jumlah")?.remove(); if (n) m.insertAdjacentHTML("beforeend", `<span class="jumlah">${n}</span>`); });
     } catch (e) {}
   };
   const atas = (j, p, kanan = "") => `<header class="atas"><div><h1>${j}</h1>${p ? `<p>${p}</p>` : ""}</div><div class="aksi">${kanan}</div></header>`;
@@ -168,50 +332,133 @@
   /* ---------- Halaman ---------- */
   const H = {
     async ringkasan() {
-      const [p, t, w0] = await Promise.all([data.daftar("proyek", { urut: "tenggat" }), data.daftar("tugas", { urut: "tenggat" }), data.daftar("tulisan", { urut: "tanggal", turun: true })]);
+      const [p, rk, t, w0, ekstra] = await Promise.all([data.daftar("proyek", { urut: "tenggat" }), kemajuanProyek(), pengurus ? tugasTerlihat() : [], data.daftar("tulisan", { urut: "tanggal", turun: true }),
+        admin ? Promise.all([data.daftar("surat", { saring: { status: "diajukan" } }), data.daftar("desain", { saring: { status: "To Do" } })]) : [[], []]]);
       const w = admin ? w0 : w0.filter(x => x.pembuat === saya.id), sapaan = `Halo, ${esc((saya.nama || saya.username || "").split(" ")[0] || "kawan")}`;
-      const aktif = p.filter(x => x.status !== "selesai"), sisa = t.filter(x => x.status !== "selesai"), lambat = sisa.filter(x => telat(x.tenggat, x.status)).length;
-      const nomor = (h, n, l) => `<a href="#${h}"><b>${n}</b><span>${l}</span></a>`, jml = st => w.filter(x => x.status === st).length;
-      const kemajuan = `<section class="panel"><h2>${anggota ? "Proyek yang sedang dan akan dilaksanakan" : "Kemajuan proyek"}</h2>${aktif.map(x => { const m = t.filter(y => y.proyek_id === x.id), n = persen(m); return `<a class="baris" href="#proyek/${x.id}"><span><b>${esc(x.nama)}</b><small>${x.status === "rencana" ? (x.mulai ? "Mulai " + tgl(x.mulai, 1) : "Tanggal mulai belum ditentukan") : `${m.filter(y => y.status === "selesai").length} dari ${m.length} tugas selesai`}</small></span>${lencana(x.status)}${bar(n)}</a>`; }).join("") || '<p class="samar">Belum ada proyek aktif.</p>'}</section>`;
-      if (anggota) return [atas(sapaan, "Kirim artikelmu dan ikuti proyek yang sedang disiapkan komunitas.", '<a class="tombol" href="#artikel">Tulis artikel</a>') +
-        `<div class="angka">${nomor("proyek", p.filter(x => x.status === "berjalan").length, "proyek berjalan")}${nomor("proyek", p.filter(x => x.status === "rencana").length, "proyek direncanakan")}${nomor("artikel", jml("terbit"), "artikelku terbit")}${nomor("artikel", jml("diajukan"), "artikelku diajukan")}</div>
+      const aktif = p.filter(x => x.status !== "selesai"), nomor = (h, n, l) => `<a href="#${h}"><b>${n}</b><span>${l}</span></a>`, jml = st => w.filter(x => x.status === st).length;
+      const kemajuan = `<section class="panel"><h2>${anggota ? "Proyek yang sedang dan akan dilaksanakan" : "Kemajuan proyek"}</h2>${aktif.map(x => { const n = persenProyek(rk, x.id); return `<a class="baris" href="#proyek/${x.id}"><span><b>${esc(x.nama)}</b><small>${x.pendaftaran_buka ? "Pendaftaran dibuka. " : ""}${x.status === "rencana" ? (x.mulai ? "Mulai " + tgl(x.mulai, 1) : "Tanggal mulai belum ditentukan") : `${n}% tugas selesai`}</small></span>${lencana(x.status)}${bar(n)}</a>`; }).join("") || '<p class="samar">Belum ada proyek aktif.</p>'}</section>`;
+      if (anggota) return [atas(sapaan, "Ikuti proyek komunitas dan kirim artikelmu.", '<a class="tombol" href="#artikel">Tulis artikel</a>') +
+        `<div class="angka">${nomor("proyek", p.filter(x => x.status === "berjalan").length, "proyek berjalan")}${nomor("proyek", p.filter(x => x.pendaftaran_buka).length, "pendaftaran dibuka")}${nomor("artikel", jml("terbit"), "artikelku terbit")}${nomor("artikel", jml("diajukan"), "artikelku diajukan")}</div>
         <div class="dua">${kemajuan}<section class="panel"><h2>Artikelku</h2>${w.slice(0, 6).map(x => `<a class="baris" href="#artikel"><span><b>${esc(x.judul)}</b><small>${tgl(x.tanggal, 1)}</small></span>${lencana(x.status)}</a>`).join("") || '<p class="samar">Belum ada artikel. Mulai tulis dari menu Artikel.</p>'}</section></div>`];
-      const dekat = sisa.filter(x => x.tenggat).sort((a, b) => (a.tenggat > b.tenggat ? 1 : -1)).slice(0, 6), nama = Object.fromEntries(p.map(x => [x.id, x.nama]));
-      return [atas(sapaan, lambat ? `Ada ${lambat} tugas yang melewati tenggat.` : "Tidak ada tugas yang melewati tenggat.") +
-        `<div class="angka">${nomor("proyek", p.filter(x => x.status === "berjalan").length, "proyek berjalan")}${nomor("proyek", sisa.length, "tugas belum selesai")}${admin ? nomor("artikel", jml("diajukan"), "tulisan menunggu tinjauan") + nomor("artikel", jml("terbit"), "tulisan terbit") : nomor("artikel", jml("diajukan"), "tulisanku diajukan") + nomor("artikel", jml("draf"), "drafku")}</div>
-        <div class="dua">${kemajuan}<section class="panel"><h2>Tenggat terdekat</h2>${dekat.map(x => `<a class="baris" href="#proyek/${x.proyek_id}"><span><b>${esc(x.judul)}</b><small>${esc(nama[x.proyek_id] || "")}</small></span>${tenggat(x.tenggat, x.status)}</a>`).join("") || '<p class="samar">Tidak ada tugas dengan tenggat.</p>'}</section></div>`];
+      const untukku = t.filter(x => x.status !== "selesai" && (admin ? true : x.petugas_id === saya.id)).sort((a, b) => ((a.tenggat || "9") > (b.tenggat || "9") ? 1 : -1)).slice(0, 6), nama = Object.fromEntries(p.map(x => [x.id, x.nama]));
+      const lambat = untukku.filter(x => telat(x.tenggat, x.status)).length;
+      return [atas(sapaan, lambat ? `Ada ${lambat} tugas yang melewati deadline.` : "Tidak ada tugas yang melewati deadline.") +
+        `<div class="angka">${nomor("proyek", p.filter(x => x.status === "berjalan").length, "proyek berjalan")}${admin ? nomor("artikel", jml("diajukan"), "tulisan menunggu tinjauan") + nomor("surat", ekstra[0].length, "surat diajukan") + nomor("desain", ekstra[1].length, "desain belum dikerjakan") : nomor("tugas", t.filter(x => x.petugas_id === saya.id && x.status === "belum").length, "tugasku belum dikumpulkan") + nomor("artikel", jml("diajukan"), "tulisanku diajukan") + nomor("artikel", jml("draf"), "drafku")}</div>
+        <div class="dua">${kemajuan}<section class="panel"><h2>${admin ? "Deadline terdekat" : "Tugas untukku"}</h2>${untukku.map(x => `<a class="baris" href="#tugas"><span><b>${esc(x.judul)}</b><small>${esc(nama[x.proyek_id] || "")}${admin ? ", untuk " + esc(x.petugas || "") : ""}</small></span>${tenggat(x.tenggat, x.status)}</a>`).join("") || '<p class="samar">Tidak ada tugas yang menunggu.</p>'}</section></div>`];
     },
     async proyek(id) {
       if (id) return H.satuProyek(id);
-      const [p, t] = await Promise.all([data.daftar("proyek", { urut: "dibuat", turun: true }), data.daftar("tugas")]);
-      return [atas("Proyek", anggota ? "Proyek komunitas yang sedang dan akan dilaksanakan." : "Pantau kemajuan dan tenggat semua proyek komunitas.", pengurus ? '<button class="tombol" id="baru">Tambah proyek</button>' : "") +
-        (p.length ? `<div class="proyek-grid">${p.map(x => { const m = t.filter(y => y.proyek_id === x.id), n = persen(m); return `<a class="panel proyek-kartu" href="#proyek/${x.id}"><div>${lencana(x.status)}</div><h2>${esc(x.nama)}</h2><p>${esc(x.deskripsi)}</p>${bar(n)}<div class="kaki-kartu"><span>${n}% selesai</span>${tenggat(x.tenggat, x.status)}</div></a>`; }).join("")}</div>` : `<div class="panel">${pengurus ? "Belum ada proyek. Tambahkan proyek pertama untuk mulai memantau." : "Belum ada proyek."}</div>`),
-      () => klik("#baru", () => borang("proyek", { status: "rencana" }, "Tambah proyek", h => (location.hash = "proyek/" + h.id)))];
+      const [p, rk] = await Promise.all([data.daftar("proyek", { urut: "mulai", turun: true }), kemajuanProyek()]);
+      const titik = p.filter(x => x.lat != null && x.lng != null), hit = {};
+      p.forEach(x => (x.sdgs || []).forEach(n => (hit[n] = (hit[n] || 0) + 1)));
+      const urut = SDG.filter(([n]) => hit[n]).sort((a, b) => hit[b[0]] - hit[a[0]]), maks = Math.max(1, ...Object.values(hit));
+      return [atas("Proyek", anggota ? "Proyek komunitas yang sedang dan akan dilaksanakan. Daftar saat pendaftarannya dibuka." : "Peta, capaian SDGs, dan kemajuan semua proyek komunitas.", admin ? '<button class="tombol" id="baru">Tambah proyek</button>' : "") +
+        `<div class="angka"><span><b>${p.length}</b><span>proyek tercatat</span></span><span><b>${p.filter(x => x.status === "berjalan").length}</b><span>sedang berjalan</span></span><span><b>${p.filter(x => x.status === "selesai").length}</b><span>selesai dilaksanakan</span></span><span><b>${Object.keys(hit).length}</b><span>dari 17 SDGs tersentuh</span></span></div>
+        <div class="dua lebar-peta"><section class="panel"><h2>Peta lokasi proyek</h2>${titik.length ? '<div class="peta" id="peta-semua" role="region" aria-label="Peta lokasi proyek"></div>' : '<p class="samar">Belum ada proyek dengan titik GPS.</p>'}<p class="samar kecil-teks">${titik.length} dari ${p.length} proyek punya titik lokasi.</p></section>
+        <section class="panel"><h2>Poin SDGs</h2>${urut.length ? `<div class="sdg-batang">${urut.map(([n, nm, w]) => `<div><span class="sdg-no" style="--w:${w}">${n}</span><span class="sdg-nama">${esc(nm)}</span><b>${hit[n]}</b><i style="--w:${w};width:${(100 * hit[n]) / maks}%"></i></div>`).join("")}</div>` : '<p class="samar">Belum ada proyek yang ditandai SDGs.</p>'}</section></div>` +
+        (p.length ? `<h2 class="sub">Semua proyek</h2><div class="proyek-grid">${p.map(x => { const n = persenProyek(rk, x.id); return `<a class="panel proyek-kartu" href="#proyek/${x.id}"><div>${lencana(x.status)}${x.pendaftaran_buka ? ' <span class="status terbuka">Pendaftaran dibuka</span>' : ""}</div><h2>${esc(x.nama)}</h2><p>${esc(x.lokasi || x.deskripsi)}</p>${chipSdg(x.sdgs)}${bar(n)}<div class="kaki-kartu"><span>${n}% tugas selesai</span><small>${durasi(x)}</small></div></a>`; }).join("")}</div>` : `<div class="panel">${admin ? "Belum ada proyek. Tambahkan proyek pertama." : "Belum ada proyek."}</div>`),
+      () => {
+        klik("#baru", () => borang("proyek", { status: "rencana", sdgs: [] }, "Tambah proyek", h => (location.hash = "proyek/" + h.id)));
+        const el = isi.querySelector("#peta-semua"); if (el) buatPeta(el, titik);
+      }];
     },
     async satuProyek(id) {
-      const [p, t, c] = await Promise.all([data.satu("proyek", { id }), data.daftar("tugas", { saring: { proyek_id: id }, urut: "tenggat" }), data.daftar("catatan", { saring: { proyek_id: id }, urut: "dibuat", turun: true })]);
+      const p = await data.satu("proyek", { id });
       if (!p) return [atas("Proyek tidak ditemukan", "", '<a class="tombol" href="#proyek">Semua proyek</a>')];
-      const n = persen(t);
-      return [`<p style="margin-bottom:10px"><a href="#proyek">Semua proyek</a></p>` + atas(esc(p.nama), esc(p.deskripsi), `${pengurus ? '<button class="tombol" id="tugas-baru">Tambah tugas</button><button class="tombol polos" id="ubah">Ubah</button>' : ""}${admin ? '<button class="tombol bahaya" id="hapus">Hapus</button>' : ""}`) +
-        `<div class="panel" style="margin-bottom:24px"><div class="baris ringkas" style="border:0;padding:0"><span><b>${n}% selesai</b><small>Penanggung jawab: ${esc(p.penanggung || "belum ditentukan")}${p.mulai ? ". Mulai " + tgl(p.mulai, 1) : ""}</small></span><span>${lencana(p.status)} ${tenggat(p.tenggat, p.status)}</span>${bar(n)}</div></div>
-        <div class="papan">${["belum", "dikerjakan", "selesai"].map(s => { const r = t.filter(x => x.status === s); return `<section class="kolom" data-s="${s}"><h2><span>${STATUS[s]}</span><span>${r.length}</span></h2>${r.map(x => `<article class="tugas" draggable="${pengurus}" data-id="${x.id}"><b>${esc(x.judul)}</b><small>${esc(x.petugas || "Belum ada petugas")}</small>${tenggat(x.tenggat, x.status)}${pengurus ? `<div><select aria-label="Status ${esc(x.judul)}">${["belum", "dikerjakan", "selesai"].map(y => `<option value="${y}"${y === s ? " selected" : ""}>${STATUS[y]}</option>`).join("")}</select><button data-ubah>Ubah</button><button data-buang>Hapus</button></div>` : ""}</article>`).join("")}</section>`; }).join("")}</div>
-        <section class="panel"><h2>Catatan perkembangan</h2>${pengurus ? '<form class="borang" id="catat" style="margin-bottom:20px"><label>Tulis perkembangan terbaru<textarea name="isi" required maxlength="4000" style="min-height:90px"></textarea></label><button class="tombol kecil">Tambah catatan</button></form>' : ""}
+      const [rk, t, c, daftarku, semuaDaftar, para, profil] = await Promise.all([kemajuanProyek(), pengurus ? tugasTerlihat(id) : [], data.daftar("catatan", { saring: { proyek_id: id }, urut: "dibuat", turun: true }),
+        data.daftar("pendaftaran", { saring: { proyek_id: id, pembuat: saya.id } }), admin ? data.daftar("pendaftaran", { saring: { proyek_id: id }, urut: "dibuat" }) : [], pengurus ? daftarPengurus() : [], admin ? data.daftar("profil") : []]);
+      const n = persenProyek(rk, id), program = String(p.program || "").split("\n").map(x => x.trim()).filter(Boolean), form = p.formulir || [], milikku = daftarku[0];
+      const namaPengurus = Object.fromEntries(para.map(x => [x.id, x.nama]));
+      const detail = `<section class="panel"><h2>Detail proyek</h2><dl class="detail">
+          <div><dt>Lokasi</dt><dd>${esc(p.lokasi || "Belum diisi")}${p.lat != null ? `<small>${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)} · <a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank" rel="noopener">Buka di Google Maps</a></small>` : ""}</dd></div>
+          <div><dt>Durasi</dt><dd>${durasi(p)}</dd></div>
+          <div><dt>Status</dt><dd>${lencana(p.status)}</dd></div>
+          <div><dt>Penanggung jawab</dt><dd>${esc(p.penanggung || "Belum ditentukan")}</dd></div>
+          <div><dt>Poin SDGs</dt><dd>${chipSdg(p.sdgs, true) || "Belum ditandai"}</dd></div>
+          <div><dt>Kemajuan</dt><dd>${n}% tugas selesai${bar(n)}</dd></div></dl>
+          ${program.length ? `<h3>Program kegiatan</h3><ol class="program">${program.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}</section>`;
+      const peta = p.lat != null ? `<section class="panel"><h2>Titik lokasi</h2><div class="peta" id="peta-satu"></div></section>` : "";
+      let daftar = "";
+      if (admin) daftar = `<section class="panel"><div class="atas-panel"><h2>Pendaftaran ${p.pendaftaran_buka ? '<span class="status terbuka">Dibuka</span>' : '<span class="status">Ditutup</span>'}</h2><div class="aksi"><button class="tombol polos kecil" id="atur-daftar">Atur formulir</button>${semuaDaftar.length ? '<button class="tombol polos kecil" id="unduh">Unduh CSV</button>' : ""}</div></div>
+          <p class="samar">${semuaDaftar.length} pendaftar. Nama dan email pendaftar tercatat otomatis${form.length ? `, ditambah ${form.length} pertanyaan` : ""}.</p>
+          ${semuaDaftar.length ? `<div class="gulir"><table class="tabel"><thead><tr><th>Nama</th>${form.map(f => `<th>${esc(f.label)}</th>`).join("")}<th>Daftar</th><th></th></tr></thead><tbody>${semuaDaftar.map(x => `<tr><td><b>${esc(x.nama)}</b><small>${esc((profil.find(y => y.id === x.pembuat) || {}).email || "")}</small></td>${form.map(f => `<td>${esc((x.jawaban || {})[f.label] ?? "")}</td>`).join("")}<td>${tgl(x.dibuat, 1)}</td><td><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button></td></tr>`).join("")}</tbody></table></div>` : ""}</section>`;
+      else if (p.pendaftaran_buka || milikku) daftar = `<section class="panel" id="panel-daftar"><h2>Pendaftaran ${p.pendaftaran_buka ? '<span class="status terbuka">Dibuka</span>' : '<span class="status">Ditutup</span>'}</h2>${milikku ? `<p class="kabar">Kamu sudah terdaftar sejak ${tgl(milikku.dibuat)}.</p>` : `<p>Isi formulir di bawah untuk ikut proyek ini. Nama dan emailmu tercatat otomatis.</p>`}
+          ${p.pendaftaran_buka ? `<form class="borang" id="form-daftar" style="margin-top:16px"${milikku ? " hidden" : ""}>${form.map((f, i) => isianDaftar(f, i, milikku)).join("")}<button class="tombol">${milikku ? "Simpan jawaban" : "Daftar"}</button></form>${milikku ? '<div class="aksi" style="margin-top:12px"><button class="tombol polos kecil" id="ubah-daftar">Ubah jawaban</button><button class="tombol bahaya kecil" id="batal-daftar">Batalkan pendaftaran</button></div>' : ""}` : ""}</section>`;
+      const kolom = s => t.filter(x => x.status === s);
+      const tugasHtml = pengurus ? `<div class="atas-panel" style="margin:8px 0 14px"><h2 class="sub" style="margin:0">Tugas</h2><button class="tombol kecil" id="tugas-baru">Tambah tugas</button></div>
+        <p class="samar" style="margin-bottom:14px">${admin ? "Semua tugas di proyek ini." : "Hanya tugas yang kamu berikan atau yang diberikan kepadamu."}</p>
+        <div class="papan">${["belum", "dikerjakan", "selesai"].map(s => `<section class="kolom"><h2><span>${STATUS[s]}</span><span>${kolom(s).length}</span></h2>${kolom(s).map(x => kartuTugas(x, namaPengurus)).join("") || '<p class="samar kecil-teks">Kosong</p>'}</section>`).join("")}</div>` : "";
+      return [`<p style="margin-bottom:10px"><a href="#proyek">Semua proyek</a></p>` + atas(esc(p.nama), esc(p.deskripsi), admin ? '<button class="tombol polos" id="ubah">Ubah proyek</button><button class="tombol bahaya" id="hapus">Hapus</button>' : "") +
+        `<div class="dua">${detail}${peta || daftar}</div>${peta ? daftar : ""}${tugasHtml}
+        <section class="panel" style="margin-top:24px"><h2>Catatan perkembangan</h2>${pengurus ? '<form class="borang" id="catat" style="margin-bottom:20px"><label>Tulis perkembangan terbaru<textarea name="isi" required maxlength="4000" style="min-height:90px"></textarea></label><button class="tombol kecil">Tambah catatan</button></form>' : ""}
         ${c.map(x => `<div class="catat"><p>${esc(x.isi)}</p><small>${esc(x.penulis)}, ${tgl(x.dibuat)}</small></div>`).join("") || '<p class="samar">Belum ada catatan.</p>'}</section>`,
       () => {
-        if (!pengurus) return;
-        const pindah = async (tid, s) => { const x = t.find(y => y.id === tid); if (!x || x.status === s) return; if (await coba(() => data.simpan("tugas", { id: tid, status: s }))) sapa("Dipindah ke " + STATUS[s]); buka(); };
-        klik("#tugas-baru", () => borang("tugas", { proyek_id: id, status: "belum", petugas: saya.nama }, "Tambah tugas", buka));
+        const el = isi.querySelector("#peta-satu"); if (el) buatPeta(el, [p], 11);
         klik("#ubah", () => borang("proyek", p, "Ubah proyek", buka));
-        klik("#hapus", async () => { if (await tanya("Hapus proyek ini?", `"${p.nama}" beserta ${t.length} tugas dan ${c.length} catatannya akan dihapus permanen.`, "Hapus proyek")) if ((await coba(() => data.hapus("proyek", id))) !== false) { sapa("Proyek dihapus"); location.hash = "proyek"; } });
-        isi.querySelectorAll(".tugas").forEach(el => {
-          const x = t.find(y => y.id === el.dataset.id);
-          el.querySelector("select").onchange = e => pindah(x.id, e.target.value);
-          el.querySelector("[data-ubah]").onclick = () => borang("tugas", x, "Ubah tugas", buka);
-          const b = el.querySelector("[data-buang]"); if (b) b.onclick = async () => { if (await tanya("Hapus tugas ini?", `"${x.judul}" akan dihapus permanen.`, "Hapus tugas")) if ((await coba(() => data.hapus("tugas", x.id))) !== false) { sapa("Tugas dihapus"); buka(); } };
-          el.ondragstart = e => e.dataTransfer.setData("text/plain", x.id);
-        });
-        isi.querySelectorAll(".kolom").forEach(k => { k.ondragover = e => { e.preventDefault(); k.classList.add("atas-kolom"); }; k.ondragleave = () => k.classList.remove("atas-kolom"); k.ondrop = e => { e.preventDefault(); pindah(e.dataTransfer.getData("text/plain"), k.dataset.s); }; });
-        isi.querySelector("#catat").onsubmit = async e => { e.preventDefault(); const v = e.target.isi.value.trim(); if (v && (await coba(() => data.simpan("catatan", { proyek_id: id, isi: v, penulis: saya.nama || saya.email })))) { sapa("Catatan ditambahkan"); buka(); } };
+        klik("#hapus", async () => { if (await tanya("Hapus proyek ini?", `"${p.nama}" beserta semua tugas, catatan, dan pendaftarnya akan dihapus permanen.`, "Hapus proyek")) if ((await coba(() => data.hapus("proyek", id))) !== false) { sapa("Proyek dihapus"); location.hash = "proyek"; } });
+        klik("#atur-daftar", () => aturPendaftaran(p));
+        klik("#unduh", () => unduhCsv(`pendaftar-${WA.slug(p.nama)}.csv`, [["Nama", "Email", ...form.map(f => f.label), "Tanggal daftar"], ...semuaDaftar.map(x => [x.nama, (profil.find(y => y.id === x.pembuat) || {}).email || "", ...form.map(f => (x.jawaban || {})[f.label] ?? ""), x.dibuat])]));
+        if (admin) buang("pendaftaran", semuaDaftar, "nama");
+        const fd = isi.querySelector("#form-daftar");
+        if (fd) fd.onsubmit = async e => {
+          e.preventDefault(); const jawaban = {}; form.forEach((f, i) => (jawaban[f.label] = (fd.elements["f" + i]?.value || "").trim()));
+          const b = fd.querySelector("button"); b.disabled = true;
+          const h = await coba(() => data.simpan("pendaftaran", milikku ? { id: milikku.id, jawaban } : { proyek_id: id, jawaban })); b.disabled = false;
+          if (h) { sapa(milikku ? "Jawaban disimpan" : "Kamu terdaftar di proyek ini"); buka(); }
+        };
+        klik("#ubah-daftar", () => { fd.hidden = false; fd.querySelector("input,textarea,select")?.focus(); });
+        klik("#batal-daftar", async () => { if (await tanya("Batalkan pendaftaran?", "Jawabanmu akan dihapus dari daftar peserta proyek ini.", "Batalkan pendaftaran")) if ((await coba(() => data.hapus("pendaftaran", milikku.id))) !== false) { sapa("Pendaftaran dibatalkan"); buka(); } });
+        if (pengurus) { klik("#tugas-baru", () => borang("tugas", { proyek_id: id, prioritas: "sedang" }, "Tambah tugas", buka, isianTugas(para))); pasangTugas(t, para); }
+        const ct = isi.querySelector("#catat");
+        if (ct) ct.onsubmit = async e => { e.preventDefault(); const v = e.target.isi.value.trim(); if (v && (await coba(() => data.simpan("catatan", { proyek_id: id, isi: v, penulis: saya.nama || saya.username })))) { sapa("Catatan ditambahkan"); buka(); } };
+      }];
+    },
+    async tugas() {
+      const [t, p, para] = await Promise.all([tugasTerlihat(), data.daftar("proyek"), daftarPengurus()]);
+      const nama = Object.fromEntries(p.map(x => [x.id, x.nama])), namaPengurus = Object.fromEntries(para.map(x => [x.id, x.nama]));
+      const untukku = t.filter(x => x.petugas_id === saya.id), kuberi = t.filter(x => x.pembuat === saya.id && x.petugas_id !== saya.id), lain = admin ? t.filter(x => x.petugas_id !== saya.id && x.pembuat !== saya.id) : [];
+      const urut = r => r.slice().sort((a, b) => (a.status === "selesai") - (b.status === "selesai") || ((a.tenggat || "9") > (b.tenggat || "9") ? 1 : -1));
+      const bagian = (j, r, kosong) => `<section class="panel" style="margin-bottom:24px"><h2>${j} (${r.length})</h2>${r.length ? `<div class="daftar-tugas">${urut(r).map(x => kartuTugas(x, namaPengurus, nama[x.proyek_id])).join("")}</div>` : `<p class="samar">${kosong}</p>`}</section>`;
+      return [atas("Tugas", "Kumpulkan hasil kerja dalam bentuk tautan. Pemberi tugas yang memindahkannya ke Selesai.") +
+        bagian("Untukku", untukku, "Belum ada tugas untukmu.") + bagian("Yang kuberikan", kuberi, "Kamu belum memberi tugas. Tambahkan dari halaman proyek.") + (admin ? bagian("Tugas lain", lain, "Tidak ada tugas lain.") : ""),
+      () => pasangTugas(t, para)];
+    },
+    async surat() {
+      const r = (await data.daftar("surat", { urut: "dibuat", turun: true })).filter(x => !saringSurat || x.status === saringSurat), semua = await data.daftar("surat");
+      const SS = ["diajukan", "diproses", "selesai", "ditolak"], boleh = x => admin || (x.pembuat === saya.id && x.status === "diajukan");
+      return [atas("COPM Surat", admin ? "Isi nomor surat dan perbarui statusnya." : "Ajukan pembuatan surat ke admin. Nomor dan status diisi admin.", '<button class="tombol" id="baru">Ajukan surat</button>') +
+        `<div class="angka">${SS.map(s => `<span><b>${semua.filter(x => x.status === s).length}</b><span>${STATUS[s].toLowerCase()}</span></span>`).join("")}</div>
+        <section class="panel"><div class="saring kecil">${[["", "Semua"], ...SS.map(s => [s, STATUS[s]])].map(([k, n]) => `<button type="button" data-saring="${k}" aria-pressed="${k === saringSurat}">${n}</button>`).join("")}</div>
+        ${r.length ? `<div class="gulir"><table class="tabel"><thead><tr><th>Diisi</th><th>Perihal</th><th>Tanggal surat</th><th>Lampiran</th><th>Nomor</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${tgl(x.tanggal_isi, 1)}<small>${esc(x.pengaju)}</small></td><td><b>${esc(x.perihal)}</b><small>Kepada ${esc(x.tujuan)}</small>${x.catatan ? `<small class="catatan-kecil">${esc(x.catatan)}</small>` : ""}</td><td>${tgl(x.tanggal_surat, 1) || "-"}</td><td>${x.lampiran ? "Ada" : "Tidak ada"}</td><td>${esc(x.nomor) || '<small>Belum ada</small>'}</td><td>${lencana(x.status)}</td><td><span class="aksi-baris">${boleh(x) ? `<button class="tombol polos kecil" data-ubah data-id="${x.id}">${admin ? "Proses" : "Ubah"}</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button>` : ""}</span></td></tr>`).join("")}</tbody></table></div>` : '<p class="samar">Belum ada surat di sini.</p>'}</section>`,
+      () => {
+        isi.querySelectorAll("[data-saring]").forEach(b => (b.onclick = () => { saringSurat = b.dataset.saring; buka(); }));
+        klik("#baru", () => borang("surat", { lampiran: false, tanggal_isi: hariIni(), status: "diajukan" }, "Ajukan surat", buka, isianSurat()));
+        klik("[data-ubah]", i => borang("surat", r.find(x => x.id === i), admin ? "Proses surat" : "Ubah ajuan surat", buka, isianSurat()));
+        buang("surat", r, "perihal");
+      }];
+    },
+    async desain() {
+      const [semua, p, para] = await Promise.all([data.daftar("desain", { urut: "tenggat" }), data.daftar("proyek", { urut: "nama" }), admin ? daftarPengurus() : []]);
+      const SD = ["To Do", "In Progress", "In Review", "Done"], f = saringDesain;
+      const r = semua.filter(x => (!f.status || x.status === f.status) && (!f.divisi || x.divisi === f.divisi) && (!f.jenis || x.jenis === f.jenis));
+      const boleh = x => admin || (x.pembuat === saya.id && x.status === "To Do"), kelompok = [...new Set(semua.map(x => x.divisi))].sort();
+      const pilih = (k, daftar, label) => `<select data-saring-d="${k}" aria-label="Saring ${label}"><option value="">Semua ${label}</option>${daftar.map(v => `<option${v === f[k] ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+      const sel = (x, k, daftar) => `<select data-d="${k}" data-id="${x.id}" aria-label="${k} ${esc(x.judul)}">${daftar.map(([v, l]) => `<option value="${esc(v)}"${(x[k] ?? "") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      return [atas("COPM Design", admin ? "Pantau semua permintaan desain, tentukan PIC, dan perbarui statusnya." : "Ajukan permintaan desain ke admin. PIC, status, dan unggahan diisi admin.", '<button class="tombol" id="baru">Ajukan desain</button>') +
+        `<div class="angka lima"><span><b>${semua.length}</b><span>permintaan</span></span>${SD.map(s => `<span><b>${semua.filter(x => x.status === s).length}</b><span>${s}</span></span>`).join("")}</div>
+        <section class="panel"><div class="saring kecil">${[["", "Semua status"], ...SD.map(s => [s, s])].map(([k, n]) => `<button type="button" data-saring-s="${k}" aria-pressed="${k === (f.status || "")}">${n}</button>`).join("")}${pilih("divisi", kelompok, "divisi dan proyek")}${pilih("jenis", JENIS, "jenis konten")}</div>
+        ${r.length ? `<div class="gulir"><table class="tabel desain-tabel"><thead><tr><th>Deadline</th><th>Konten</th><th>Prioritas</th><th>PIC</th><th>Status</th><th>Uploaded</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${tenggat(x.tenggat, x.status === "Done" ? "selesai" : "")}</td><td><b>${esc(x.judul)}</b><small>${esc(x.jenis)}, ${esc(x.divisi)}</small><small>Diajukan ${esc(x.nama)}</small></td><td><span class="prioritas ${esc(x.prioritas)}">${esc(x.prioritas)}</span></td>
+          <td>${admin ? sel(x, "pic_id", [["", "Belum ada"], ...para.map(o => [o.id, o.nama])]) : esc(x.pic) || "<small>Belum ada</small>"}</td><td>${admin ? sel(x, "status", SD.map(s => [s, s])) : `<span class="status d-${WA.slug(x.status)}">${esc(x.status)}</span>`}</td><td>${admin ? sel(x, "unggah", [["Queue", "Queue"], ["Done", "Done"]]) : esc(x.unggah)}</td>
+          <td><span class="aksi-baris"><button class="tombol polos kecil" data-lihat data-id="${x.id}">Lihat</button>${boleh(x) ? `<button class="tombol polos kecil" data-ubah data-id="${x.id}">Ubah</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button>` : ""}</span></td></tr>`).join("")}</tbody></table></div>` : '<p class="samar">Tidak ada permintaan desain yang cocok.</p>'}</section>`,
+      () => {
+        const nmProyek = p.map(x => x.nama);
+        isi.querySelectorAll("[data-saring-s]").forEach(b => (b.onclick = () => { f.status = b.dataset.saringS; buka(); }));
+        isi.querySelectorAll("[data-saring-d]").forEach(s => (s.onchange = () => { f[s.dataset.saringD] = s.value; buka(); }));
+        isi.querySelectorAll("[data-d]").forEach(s => (s.onchange = async () => { const h = await coba(() => data.simpan("desain", { id: s.dataset.id, [s.dataset.d]: s.value || null })); if (h) sapa("Diperbarui"); buka(); }));
+        klik("#baru", () => borang("desain", { nama: saya.nama || saya.username, prioritas: "Medium", jenis: "Carousel" }, "Ajukan desain", buka, isianDesain(nmProyek, para)));
+        klik("[data-ubah]", i => borang("desain", semua.find(x => x.id === i), "Ubah permintaan desain", buka, isianDesain(nmProyek, para)));
+        klik("[data-lihat]", i => lihatDesain(semua.find(x => x.id === i)));
+        buang("desain", r, "judul");
       }];
     },
     async tulisan(jenis) {
@@ -308,7 +555,8 @@
   function tombolBaris(x) { return `<td><span class="aksi-baris"><button class="tombol polos kecil" data-ubah data-id="${x.id}">Ubah</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button></span></td>`; }
   function buang(tabel, r, k) { klik("[data-buang]", async i => { const x = r.find(y => y.id === i); if (await tanya("Hapus data ini?", `"${x[k]}" akan dihapus permanen.`, "Hapus")) if ((await coba(() => data.hapus(tabel, i))) !== false) { sapa("Dihapus"); buka(); } }); }
 
-  let giliran = 0, terakhir = "", saringPeran = "";
+  let giliran = 0, terakhir = "", saringPeran = "", saringSurat = "";
+  const saringDesain = { status: "", divisi: "", jenis: "" };
   async function buka() {
     const no = ++giliran, jalur = location.hash.slice(1) || "ringkasan", [k, id] = jalur.split("/"), ada = MENU.some(m => m[0] === k) ? k : "ringkasan";
     sisi.querySelectorAll("[data-k]").forEach(a => (a.dataset.k === ada ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));

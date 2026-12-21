@@ -21,7 +21,7 @@ body{background:#F3F7F4}
 .panel{background:#fff;border-radius:16px;padding:clamp(18px,2vw,28px)}
 .panel h2{font-size:1.3125rem;letter-spacing:-.02em;margin-bottom:16px}
 .angka{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-radius:16px;margin-bottom:24px}
-.angka a{padding:22px clamp(16px,2vw,28px);text-decoration:none;border-left:1px solid #E2EBE5}.angka a:first-child{border:0}
+.angka>*{padding:22px clamp(16px,2vw,28px);text-decoration:none;border-left:1px solid #E2EBE5}.angka>:first-child{border:0}.angka.lima{grid-template-columns:repeat(5,minmax(0,1fr))}
 .angka b{display:block;font-size:2.375rem;line-height:1.1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.angka a:hover b{text-decoration:underline;text-decoration-thickness:3px}
 .angka span{color:var(--redup);font-size:.9688rem}
 .dua{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
@@ -78,7 +78,7 @@ dialog h2{font-size:1.625rem}
   .sisi nav,.sisi .akunku,.sisi>a,.sisi>hr,.sisi>button{display:none!important}
   .sisi.terbuka nav{display:block!important}.sisi.terbuka>a,.sisi.terbuka>button{display:flex!important}.sisi.terbuka .akunku,.sisi.terbuka>hr{display:block!important}
   .dua{grid-template-columns:minmax(0,1fr)}.papan{grid-template-columns:minmax(0,1fr)}.kolom{min-height:0}
-  .angka{grid-template-columns:1fr 1fr}.angka a:nth-child(3){border-left:0}.angka a:nth-child(n+3){border-top:1px solid #E2EBE5}
+  .angka{grid-template-columns:1fr 1fr}.angka>:nth-child(odd){border-left:0}.angka>:nth-child(n+3){border-top:1px solid #E2EBE5}.angka.lima>:first-child{grid-column:1/-1}.angka.lima>:nth-child(odd){border-left:1px solid #E2EBE5}.angka.lima>:nth-child(even){border-left:0}
   .penyunting .belah{grid-template-columns:minmax(0,1fr)}.penyunting .pratinjau{border-left:0;border-top:1.5px solid #E2EBE5}.penyunting textarea{min-height:280px!important}
 }
 @media (max-width:640px){
@@ -90,3 +90,54 @@ dialog h2{font-size:1.625rem}
 .saring.kecil{margin-bottom:18px;gap:8px}.saring.kecil button{min-height:40px;padding:7px 14px;font-size:.9375rem}
 .tabel select:disabled{opacity:.55;background:#F3F7F4}
 .tabel td small{display:block}
+
+/* Proyek: peta, SDGs, detail */
+.sub{font-size:1.375rem;letter-spacing:-.02em;margin:32px 0 16px}
+.dua.lebar-peta{grid-template-columns:minmax(0,3fr) minmax(0,2fr);margin-bottom:8px}
+.peta{height:380px;border-radius:12px;overflow:hidden;background:#DCE9E0;z-index:0}
+.peta-pilih{height:280px;margin-bottom:10px}
+.peta-pop{display:grid;gap:2px;font:500 .875rem/1.4 "Jakarta",sans-serif}.peta-pop b{font-size:.9688rem}.peta-pop a{font-weight:700;color:var(--rimba);margin-top:4px}
+.kecil-teks{font-size:.875rem;margin-top:10px}
+.sdg-batang{display:grid;gap:10px}
+.sdg-batang>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:.9375rem}
+.sdg-batang i{grid-column:2/-1;height:8px;border-radius:9px;background:var(--w)}
+.sdg-no{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;background:var(--w);color:#fff;font-weight:800;font-size:.875rem;flex:none}
+.sdg-nama{line-height:1.3}
+.sdg-chip{display:flex;flex-wrap:wrap;gap:6px}.sdg-chip span{background:var(--w);color:#fff;font-weight:700;font-size:.8125rem;padding:3px 9px;border-radius:6px}
+.sdg-pilih{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.sdg-pilih legend{font-weight:600;font-size:.9688rem;margin-bottom:8px;padding:0}
+.sdg-pilih label{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1.5px solid #E2EBE5;border-radius:10px;font-weight:500;font-size:.9375rem;line-height:1.3;cursor:pointer;min-height:44px}
+.sdg-pilih input{position:absolute;opacity:0;width:1px;height:1px}
+.sdg-pilih label:has(input:checked){border-color:var(--w);background:color-mix(in srgb,var(--w) 12%,#fff)}
+.sdg-pilih label:has(input:focus-visible){outline:3px solid var(--rimba);outline-offset:2px}
+.sdg-pilih label:not(:has(input:checked)) .sdg-no{background:#C9D3CD}
+.detail{display:grid;gap:14px;margin:0}.detail>div{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px}
+.detail dt{color:var(--redup);font-size:.9375rem}.detail dd{margin:0;font-weight:600}.detail dd small{display:block;font-weight:400;color:var(--redup);margin-top:2px}.detail dd .bar{margin-top:8px}
+.panel h3{font-size:1.0625rem;margin:22px 0 10px;letter-spacing:-.01em}
+.program{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.status.terbuka{background:var(--stabilo);color:var(--tanah)}
+.atas-panel{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}.atas-panel h2{margin:0}
+.gulir{overflow-x:auto}
+.catatan-kecil{font-style:italic}
+/* Tugas */
+.tugas{cursor:default}
+.tugas-atas{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.tugas-desk{font-size:.9375rem;color:#5A4036;line-height:1.5}
+.tugas .hasil{font-weight:700;font-size:.9375rem;color:var(--rimba)}
+.tugas.prioritas-tinggi{box-shadow:inset 4px 0 0 #D3110B}.tugas.prioritas-sedang{box-shadow:inset 4px 0 0 #F2A23A}.tugas.prioritas-rendah{box-shadow:inset 4px 0 0 #8FB8A0}
+.prioritas{font-size:.8125rem;font-weight:700;padding:2px 9px;border-radius:99px;background:#E7EEEA;white-space:nowrap}
+.prioritas.tinggi,.prioritas.High{background:#FCE5E1;color:#9C0E08}.prioritas.sedang,.prioritas.Medium{background:#FFEFD5;color:#7F4A0C}.prioritas.rendah,.prioritas.Low{background:#E2F2E7;color:#1F5A37}
+.daftar-tugas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.daftar-tugas .tugas{border:1.5px solid #E2EBE5;margin:0}
+/* COPM */
+.saring.kecil select{min-height:40px;border:1.5px solid #C9D8CE;border-radius:99px;padding:6px 12px;background:#fff;font-size:.9375rem}
+.desain-tabel select{max-width:170px}.desain-tabel td:nth-child(2){min-width:230px}.desain-tabel td:first-child{min-width:110px}
+.status.d-to-do{background:#E7EEEA}.status.d-in-progress{background:#FFEFD5;color:#7F4A0C}.status.d-in-review{background:#DCEBFA;color:#123F6B}.status.d-done{background:var(--rimba);color:#fff}
+.isi-desain{white-space:pre-wrap;overflow-wrap:anywhere;background:#F3F7F4;padding:14px 16px;border-radius:10px}
+/* Formulir pendaftaran */
+.saklar{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}.saklar input{width:20px;height:20px}
+.pertanyaan{display:grid;grid-template-columns:minmax(0,1fr) 190px auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #E2EBE5}
+.pertanyaan input:not([type=checkbox]),.pertanyaan select{min-height:44px;border:1.5px solid #B9A59B;border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+.pertanyaan .opsi{grid-column:1/-1}
+.centang{display:flex;gap:6px;align-items:center;font-size:.9375rem;white-space:nowrap}
+@media (max-width:960px){.dua.lebar-peta{grid-template-columns:minmax(0,1fr)}.peta{height:300px}.angka.lima{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.detail>div{grid-template-columns:minmax(0,1fr)}.pertanyaan{grid-template-columns:minmax(0,1fr) auto}.pertanyaan select{grid-column:1/-1}.sdg-pilih{grid-template-columns:minmax(0,1fr)}}

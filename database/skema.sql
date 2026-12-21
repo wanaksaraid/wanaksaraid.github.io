@@ -117,6 +117,72 @@ create table if not exists public.pesan (
   dibuat timestamptz not null default now()
 );
 
+-- ---------- Tambahan: detail proyek, tugas per orang, pendaftaran, COPM ----------
+alter table public.proyek add column if not exists lokasi text not null default '';
+alter table public.proyek add column if not exists lat double precision;
+alter table public.proyek add column if not exists lng double precision;
+alter table public.proyek add column if not exists sdgs int[] not null default '{}';
+alter table public.proyek add column if not exists program text not null default '';
+alter table public.proyek add column if not exists pendaftaran_buka boolean not null default false;
+alter table public.proyek add column if not exists formulir jsonb not null default '[]'::jsonb;
+alter table public.proyek drop constraint if exists proyek_detail_check;
+alter table public.proyek add constraint proyek_detail_check check (
+  (lat is null or lat between -90 and 90) and (lng is null or lng between -180 and 180)
+  and sdgs <@ '{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17}'::int[] and jsonb_typeof(formulir) = 'array');
+
+alter table public.tugas add column if not exists deskripsi text not null default '';
+alter table public.tugas add column if not exists petugas_id uuid references public.profil(id) on delete set null;
+alter table public.tugas add column if not exists pembuat uuid default auth.uid() references public.profil(id) on delete set null;
+alter table public.tugas add column if not exists prioritas text not null default 'sedang';
+alter table public.tugas add column if not exists tautan text not null default '';
+alter table public.tugas add column if not exists dikumpulkan timestamptz;
+alter table public.tugas drop constraint if exists tugas_detail_check;
+alter table public.tugas add constraint tugas_detail_check check (
+  prioritas in ('tinggi','sedang','rendah') and (tautan = '' or tautan ~* '^https?://'));
+create index if not exists tugas_petugas on public.tugas (petugas_id);
+
+create table if not exists public.pendaftaran (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek(id) on delete cascade,
+  pembuat uuid not null default auth.uid() references public.profil(id) on delete cascade,
+  nama text not null default '',
+  jawaban jsonb not null default '{}'::jsonb check (jsonb_typeof(jawaban) = 'object'),
+  dibuat timestamptz not null default now(),
+  unique (proyek_id, pembuat)
+);
+
+create table if not exists public.surat (
+  id uuid primary key default gen_random_uuid(),
+  nomor text not null default '',
+  perihal text not null check (char_length(perihal) between 1 and 300),
+  tanggal_isi date not null default current_date,
+  tujuan text not null check (char_length(tujuan) between 1 and 300),
+  lampiran boolean not null default false,
+  tanggal_surat date,
+  catatan text not null default '',
+  status text not null default 'diajukan' check (status in ('diajukan','diproses','selesai','ditolak')),
+  pembuat uuid default auth.uid() references public.profil(id) on delete set null,
+  pengaju text not null default '',
+  dibuat timestamptz not null default now()
+);
+
+create table if not exists public.desain (
+  id uuid primary key default gen_random_uuid(),
+  tenggat date not null,
+  divisi text not null,
+  nama text not null default '',
+  jenis text not null check (jenis in ('Carousel','Infografis','Artikel','Story','Reels','Single post')),
+  prioritas text not null default 'Medium' check (prioritas in ('High','Medium','Low')),
+  judul text not null check (char_length(judul) between 1 and 300),
+  isi text not null default '',
+  pic_id uuid references public.profil(id) on delete set null,
+  pic text not null default '',
+  status text not null default 'To Do' check (status in ('To Do','In Progress','In Review','Done')),
+  unggah text not null default 'Queue' check (unggah in ('Done','Queue')),
+  pembuat uuid default auth.uid() references public.profil(id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+
 create index if not exists tulisan_terbit on public.tulisan (jenis, status, tanggal desc);
 create index if not exists tugas_proyek on public.tugas (proyek_id);
 create index if not exists catatan_proyek on public.catatan (proyek_id);
@@ -213,24 +279,141 @@ drop trigger if exists batasi_pesan on public.pesan;
 create trigger batasi_pesan before insert on public.pesan
 for each row execute function public.batasi_pesan();
 
+-- Nama tampilan seseorang (nama lengkap, atau @username)
+create or replace function public.nama_profil(u uuid) returns text
+language sql stable security definer set search_path = '' as
+$$ select coalesce(nullif(nama, ''), '@' || username) from public.profil where id = u $$;
+
+-- Daftar pengurus untuk pilihan "tugas untuk siapa" dan PIC desain
+create or replace function public.daftar_pengurus()
+returns table (id uuid, nama text, username text, divisi text)
+language sql stable security definer set search_path = '' as $$
+  select p.id, coalesce(nullif(p.nama, ''), '@' || p.username), p.username, p.divisi
+  from public.profil p
+  where p.peran in ('pengurus','admin') and public.peran_saya() in ('pengurus','admin')
+  order by 2 $$;
+
+-- Kemajuan tiap proyek tanpa membuka isi tugasnya
+create or replace function public.ringkasan_tugas()
+returns table (proyek_id uuid, total int, selesai int)
+language sql stable security definer set search_path = '' as $$
+  select t.proyek_id, count(*)::int, count(*) filter (where t.status = 'selesai')::int
+  from public.tugas t
+  where public.peran_saya() in ('anggota','pengurus','admin')
+  group by t.proyek_id $$;
+
+-- Tugas: penerima hanya bisa mengumpulkan tautan. Pemberi tugas dan admin yang menandai selesai.
+create or replace function public.jaga_tugas() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare r text := coalesce(public.peran_saya(), '');
+begin
+  if tg_op = 'INSERT' then
+    if auth.uid() is not null then new.pembuat := auth.uid(); end if;
+    new.tautan := ''; new.dikumpulkan := null; new.status := 'belum';
+  else
+    if auth.uid() is not null and r <> 'admin' and auth.uid() is distinct from old.pembuat then
+      if (new.proyek_id, new.judul, new.deskripsi, new.petugas_id, new.tenggat, new.prioritas, new.pembuat)
+         is distinct from (old.proyek_id, old.judul, old.deskripsi, old.petugas_id, old.tenggat, old.prioritas, old.pembuat) then
+        raise exception 'Kamu hanya bisa mengumpulkan tugas ini.';
+      end if;
+      if new.status is distinct from old.status and new.status <> 'dikerjakan' then
+        raise exception 'Hanya pemberi tugas yang bisa memindahkan status ini.';
+      end if;
+    end if;
+    if new.tautan is distinct from old.tautan then
+      new.dikumpulkan := case when new.tautan = '' then null else now() end;
+      if new.tautan <> '' and new.status = 'belum' then new.status := 'dikerjakan'; end if;
+    end if;
+  end if;
+  if new.petugas_id is not null then
+    if not exists (select 1 from public.profil where id = new.petugas_id and peran in ('pengurus','admin')) then
+      raise exception 'Tugas hanya bisa diberikan kepada pengurus.';
+    end if;
+    new.petugas := public.nama_profil(new.petugas_id);
+  end if;
+  return new;
+end $$;
+drop trigger if exists jaga_tugas on public.tugas;
+create trigger jaga_tugas before insert or update on public.tugas
+for each row execute function public.jaga_tugas();
+
+-- Pendaftaran proyek: nama diambil dari profil
+create or replace function public.jaga_pendaftaran() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin' then
+    if tg_op = 'INSERT' then new.pembuat := auth.uid(); new.dibuat := now();
+    elsif (new.pembuat, new.proyek_id) is distinct from (old.pembuat, old.proyek_id) then
+      raise exception 'Pendaftaran tidak bisa dipindahkan.';
+    end if;
+  end if;
+  new.nama := coalesce(public.nama_profil(new.pembuat), new.nama);
+  return new;
+end $$;
+drop trigger if exists jaga_pendaftaran on public.pendaftaran;
+create trigger jaga_pendaftaran before insert or update on public.pendaftaran
+for each row execute function public.jaga_pendaftaran();
+
+-- COPM Surat: nomor dan status diisi admin
+create or replace function public.jaga_surat() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin' then
+    if tg_op = 'INSERT' then
+      new.nomor := ''; new.status := 'diajukan'; new.pembuat := auth.uid(); new.tanggal_isi := current_date;
+    elsif (new.nomor, new.status, new.pembuat, new.tanggal_isi) is distinct from (old.nomor, old.status, old.pembuat, old.tanggal_isi) then
+      raise exception 'Nomor dan status surat diisi oleh admin.';
+    end if;
+  end if;
+  if tg_op = 'INSERT' then new.pengaju := coalesce(public.nama_profil(new.pembuat), new.pengaju); end if;
+  return new;
+end $$;
+drop trigger if exists jaga_surat on public.surat;
+create trigger jaga_surat before insert or update on public.surat
+for each row execute function public.jaga_surat();
+
+-- COPM Design: PIC, status, dan unggahan diisi admin
+create or replace function public.jaga_desain() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin' then
+    if tg_op = 'INSERT' then
+      new.pic_id := null; new.status := 'To Do'; new.unggah := 'Queue'; new.pembuat := auth.uid();
+    elsif (new.pic_id, new.status, new.unggah, new.pembuat) is distinct from (old.pic_id, old.status, old.unggah, old.pembuat) then
+      raise exception 'PIC, status, dan unggahan diisi oleh admin.';
+    end if;
+  end if;
+  new.pic := coalesce(public.nama_profil(new.pic_id), '');
+  return new;
+end $$;
+drop trigger if exists jaga_desain on public.desain;
+create trigger jaga_desain before insert or update on public.desain
+for each row execute function public.jaga_desain();
+
 -- ---------- Izin akses API ----------
 -- Sejak 2026 Supabase tidak lagi membuka tabel baru secara otomatis,
 -- jadi izinnya harus ditulis. Aturan RLS di bawah tetap membatasi barisnya.
 grant usage on schema public to anon, authenticated;
 revoke all on public.profil, public.tulisan, public.kegiatan, public.tim,
   public.proyek, public.tugas, public.catatan, public.pesan from anon, authenticated;
+revoke all on public.pendaftaran, public.surat, public.desain from anon, authenticated;
 grant select on public.tulisan, public.kegiatan, public.tim to anon, authenticated;
 grant insert (nama, email, isi) on public.pesan to anon, authenticated;
 grant insert, update, delete on public.tulisan, public.kegiatan, public.tim to authenticated;
 grant select, insert, update, delete on public.proyek, public.tugas, public.catatan to authenticated;
 grant select, delete on public.pesan to authenticated;
 grant update (dibaca) on public.pesan to authenticated;
+grant select, insert, update, delete on public.pendaftaran, public.surat, public.desain to authenticated;
+revoke all on public.pendaftaran, public.surat, public.desain from anon;
 grant select on public.profil to authenticated;
 grant update (nama, username, peran, divisi) on public.profil to authenticated;
 revoke execute on function public.peran_saya(), public.buat_username(text, text), public.buat_profil(),
   public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text) from public, anon;
 grant execute on function public.peran_saya() to anon, authenticated;
 grant execute on function public.email_untuk_masuk(text), public.username_tersedia(text) to anon, authenticated;
+revoke execute on function public.nama_profil(uuid), public.daftar_pengurus(), public.ringkasan_tugas(),
+  public.jaga_tugas(), public.jaga_pendaftaran(), public.jaga_surat(), public.jaga_desain() from public, anon;
+grant execute on function public.daftar_pengurus(), public.ringkasan_tugas() to authenticated;
 
 -- ---------- Row Level Security ----------
 alter table public.profil enable row level security;
@@ -241,6 +424,9 @@ alter table public.proyek enable row level security;
 alter table public.tugas enable row level security;
 alter table public.catatan enable row level security;
 alter table public.pesan enable row level security;
+alter table public.pendaftaran enable row level security;
+alter table public.surat enable row level security;
+alter table public.desain enable row level security;
 
 do $$ declare p record; begin
   for p in select policyname, tablename from pg_policies
@@ -285,23 +471,69 @@ create policy wa_tim_lihat on public.tim for select to anon, authenticated using
 create policy wa_tim_kelola on public.tim for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 
--- Proyek: anggota melihat, pengurus mengelola, admin juga menghapus
+-- Proyek: semua anggota melihat, hanya admin yang membuat dan mengubah
 create policy wa_proyek_lihat on public.proyek for select to authenticated
   using ((select public.peran_saya()) in ('anggota','pengurus','admin'));
-create policy wa_proyek_tambah on public.proyek for insert to authenticated
-  with check ((select public.peran_saya()) in ('pengurus','admin'));
-create policy wa_proyek_ubah on public.proyek for update to authenticated
-  using ((select public.peran_saya()) in ('pengurus','admin'))
-  with check ((select public.peran_saya()) in ('pengurus','admin'));
-create policy wa_proyek_hapus on public.proyek for delete to authenticated
-  using ((select public.peran_saya()) = 'admin');
+create policy wa_proyek_kelola on public.proyek for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 
--- Tugas: anggota melihat, pengurus dan admin mengelola
+-- Tugas: hanya pemberi, penerima, dan admin yang melihat
 create policy wa_tugas_lihat on public.tugas for select to authenticated
-  using ((select public.peran_saya()) in ('anggota','pengurus','admin'));
-create policy wa_tugas_kelola on public.tugas for all to authenticated
-  using ((select public.peran_saya()) in ('pengurus','admin'))
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and (pembuat = (select auth.uid()) or petugas_id = (select auth.uid()))));
+create policy wa_tugas_tambah on public.tugas for insert to authenticated
+  with check ((select public.peran_saya()) in ('pengurus','admin') and pembuat = (select auth.uid()));
+create policy wa_tugas_ubah on public.tugas for update to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and (pembuat = (select auth.uid()) or petugas_id = (select auth.uid()))))
+  with check ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and (pembuat = (select auth.uid()) or petugas_id = (select auth.uid()))));
+create policy wa_tugas_hapus on public.tugas for delete to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid())));
+
+-- Pendaftaran proyek: saat dibuka admin, anggota dan pengurus bisa mendaftar
+create policy wa_daftar_lihat on public.pendaftaran for select to authenticated
+  using ((select public.peran_saya()) = 'admin' or pembuat = (select auth.uid()));
+create policy wa_daftar_tambah on public.pendaftaran for insert to authenticated
+  with check ((select public.peran_saya()) in ('anggota','pengurus','admin') and pembuat = (select auth.uid())
+    and exists (select 1 from public.proyek p where p.id = proyek_id and p.pendaftaran_buka));
+create policy wa_daftar_ubah on public.pendaftaran for update to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or (pembuat = (select auth.uid()) and exists (select 1 from public.proyek p where p.id = proyek_id and p.pendaftaran_buka)))
+  with check ((select public.peran_saya()) = 'admin'
+    or (pembuat = (select auth.uid()) and exists (select 1 from public.proyek p where p.id = proyek_id and p.pendaftaran_buka)));
+create policy wa_daftar_hapus on public.pendaftaran for delete to authenticated
+  using ((select public.peran_saya()) = 'admin' or pembuat = (select auth.uid()));
+
+-- COPM Surat: pengurus melihat ajuannya sendiri, admin semuanya
+create policy wa_surat_lihat on public.surat for select to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid())));
+create policy wa_surat_tambah on public.surat for insert to authenticated
   with check ((select public.peran_saya()) in ('pengurus','admin'));
+create policy wa_surat_ubah on public.surat for update to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid()) and status = 'diajukan'))
+  with check ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid()) and status = 'diajukan'));
+create policy wa_surat_hapus on public.surat for delete to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid()) and status = 'diajukan'));
+
+-- COPM Design: semua pengurus melihat antrean, pengaju mengubah selama masih To Do
+create policy wa_desain_lihat on public.desain for select to authenticated
+  using ((select public.peran_saya()) in ('pengurus','admin'));
+create policy wa_desain_tambah on public.desain for insert to authenticated
+  with check ((select public.peran_saya()) in ('pengurus','admin'));
+create policy wa_desain_ubah on public.desain for update to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid()) and status = 'To Do'))
+  with check ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid()) and status = 'To Do'));
+create policy wa_desain_hapus on public.desain for delete to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or ((select public.peran_saya()) = 'pengurus' and pembuat = (select auth.uid()) and status = 'To Do'));
 
 -- Catatan perkembangan proyek
 create policy wa_catatan_lihat on public.catatan for select to authenticated
@@ -332,6 +564,8 @@ create policy wa_media_hapus on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (select public.peran_saya()) = 'admin');
 
 -- ---------- Konten awal ----------
+-- Diisi hanya kalau tabel tulisan masih kosong, supaya konten yang sudah dihapus tidak muncul lagi
+do $isi$ begin if not exists (select 1 from public.tulisan) then
 insert into public.tulisan (id, jenis, slug, judul, topik, penulis, tanggal, status, ringkasan, sampul, sumber, berkas, isi) values
 ('a1000000-0000-4000-8000-000000000001', 'artikel', 'tidak-semua-mangrove-sama', 'Tidak semua mangrove sama', 'Mangrove', 'Tim Wana Aksara', '2026-12-20', 'terbit', 'Bakau, api-api, dan pedada tumbuh di tempat berbeda dan punya akar yang berbeda. Kenalan dengan tiga jenis yang paling sering kita lihat.', 'aset/gambar/jenis-mangrove.webp', '', '', 'Dari jauh, hutan mangrove tampak seragam: hijau, rapat, dan berlumpur. Begitu didekati, bentuk akarnya langsung membedakan satu jenis dengan jenis lain.
 
@@ -458,11 +692,15 @@ Keputusan mengenai hutan seharusnya bertumpu pada data dan penelitian, kondisi s
 
 Jika hutan dibuka atas nama pembangunan, kesejahteraan masyarakat harus menjadi hasil yang nyata.')
 on conflict do nothing;
+end if; end $isi$;
 
+-- Diisi hanya kalau tabel kegiatan masih kosong, supaya konten yang sudah dihapus tidak muncul lagi
+do $isi$ begin if not exists (select 1 from public.kegiatan) then
 insert into public.kegiatan (id, judul, deskripsi, lokasi, mulai, selesai, status, sampul, terbit, urutan) values
 ('c1000000-0000-4000-8000-000000000001', 'Wana Aksara bersama FOLU Net Sink 2030', 'Kami terpilih sebagai penerima manfaat Layanan Dana Masyarakat FOLU Net Sink 2030 Periode Kelima. Dengan dukungan Kementerian Lingkungan Hidup dan BPDLH, kami mengawal aksi FOLU Biodiversity lewat penghijauan dan reboisasi.', '', null, null, 'berjalan', 'aset/gambar/folu.webp', true, 1),
 ('c1000000-0000-4000-8000-000000000002', 'Aksi penghijauan pesisir: 1.000 bibit mangrove', 'Rehabilitasi dan penanaman mangrove untuk mencegah abrasi, menyerap karbon, dan memperkuat ekonomi nelayan.', 'Desa Mandrajaya, Kabupaten Sukabumi', null, null, 'rencana', 'aset/gambar/peredam-gelombang.webp', true, 2)
 on conflict do nothing;
+end if; end $isi$;
 
 -- ============================================================
 -- LANGKAH TERAKHIR: jadikan akun wanawani sebagai admin.

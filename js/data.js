@@ -37,7 +37,7 @@
 
   /* ---------- Mode contoh ---------- */
   function buatContoh() {
-    const KUNCI = "wa-contoh-v3", SESI = "wa-contoh-sesi";
+    const KUNCI = "wa-contoh-v4", SESI = "wa-contoh-sesi";
     const baru = () => JSON.parse(JSON.stringify({ ...window.WA_AWAL, ...window.WA_CONTOH }));
     let memori = null;
     const baca = () => {
@@ -52,21 +52,43 @@
     let sesi = null;
     try { sesi = localStorage.getItem(SESI); } catch (e) {}
     const saya = () => baca().profil.find(p => p.id === sesi) || null;
+    const namaDari = id => { const p = baca().profil.find(x => x.id === id); return p ? p.nama || "@" + p.username : ""; };
+    // Meniru pemicu di database supaya mode contoh berperilaku sama
+    const pemicu = (t, x, lama, admin) => {
+      if (t === "tugas") {
+        if (!lama) Object.assign(x, { status: "belum", tautan: "", dikumpulkan: null });
+        if (lama && x.tautan !== lama.tautan) { x.dikumpulkan = x.tautan ? new Date().toISOString() : null; if (x.tautan && x.status === "belum") x.status = "dikerjakan"; }
+        if (x.petugas_id) x.petugas = namaDari(x.petugas_id);
+      }
+      if (t === "surat" && !admin && !lama) Object.assign(x, { nomor: "", status: "diajukan", tanggal_isi: new Date().toISOString().slice(0, 10) });
+      if (t === "surat" && !lama) x.pengaju = namaDari(x.pembuat);
+      if (t === "desain" && !admin && !lama) Object.assign(x, { pic_id: null, status: "To Do", unggah: "Queue" });
+      if (t === "desain") x.pic = x.pic_id ? namaDari(x.pic_id) : "";
+      if (t === "pendaftaran") x.nama = namaDari(x.pembuat);
+    };
     return {
       data: {
         async daftar(t, o = {}) { return urutkan(baca()[t] || [], o); },
         async satu(t, saring) { return (baca()[t] || []).find(b => Object.entries(saring).every(([k, v]) => b[k] === v)) || null; },
         async simpan(t, b) {
-          const d = baca(), i = d[t].findIndex(x => x.id === b.id);
+          const d = baca(); d[t] = d[t] || [];
+          const i = d[t].findIndex(x => x.id === b.id), lama = i >= 0 ? d[t][i] : null, admin = saya()?.peran === "admin";
           if (t === "tulisan" && d[t].some(x => x.slug === b.slug && x.id !== b.id)) throw new Error("duplicate key slug");
-          let hasil;
-          if (b.id && i >= 0) hasil = d[t][i] = { ...d[t][i], ...b };
-          else { hasil = { ...b, id: "x" + Date.now() + Math.random().toString(36).slice(2, 6), dibuat: new Date().toISOString(), pembuat: sesi }; d[t].push(hasil); }
+          if (t === "pendaftaran" && !lama && d[t].some(x => x.proyek_id === b.proyek_id && x.pembuat === sesi)) throw new Error("Kamu sudah terdaftar di proyek ini.");
+          let hasil = lama ? { ...lama, ...b } : { ...b, id: "x" + Date.now() + Math.random().toString(36).slice(2, 6), dibuat: new Date().toISOString(), pembuat: sesi };
+          pemicu(t, hasil, lama, admin);
+          if (lama) d[t][i] = hasil; else d[t].push(hasil);
           tulis(); return hasil;
+        },
+        async rpc(nama) {
+          const d = baca();
+          if (nama === "daftar_pengurus") return d.profil.filter(p => ["pengurus", "admin"].includes(p.peran)).map(p => ({ id: p.id, nama: p.nama || "@" + p.username, username: p.username, divisi: p.divisi }));
+          if (nama === "ringkasan_tugas") return [...new Set(d.tugas.map(x => x.proyek_id))].map(id => { const r = d.tugas.filter(x => x.proyek_id === id); return { proyek_id: id, total: r.length, selesai: r.filter(x => x.status === "selesai").length }; });
+          return [];
         },
         async hapus(t, id) {
           const d = baca(); d[t] = d[t].filter(x => x.id !== id);
-          if (t === "proyek") { d.tugas = d.tugas.filter(x => x.proyek_id !== id); d.catatan = d.catatan.filter(x => x.proyek_id !== id); }
+          if (t === "proyek") for (const k of ["tugas", "catatan", "pendaftaran"]) d[k] = (d[k] || []).filter(x => x.proyek_id !== id);
           tulis();
         },
         async kirimPesan(p) { const d = baca(); d.pesan.push({ id: "x" + Date.now(), ...p, dibaca: false, dibuat: new Date().toISOString() }); tulis(); },
@@ -145,6 +167,7 @@
           if (!r.length) throw new Error("permission denied");
         },
         async kirimPesan(p) { await jalan(sb.from("pesan").insert(p)); },
+        async rpc(nama, arg) { return (await jalan(sb.rpc(nama, arg || {}))) || []; },
         async unggah(blob, nama) {
           const eks = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" }[blob.type] || "bin";
           const dasar = (nama || "berkas").toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/g, "-").slice(0, 40);

@@ -173,9 +173,9 @@ p{margin:0}
 .kontak address b{display:block}
 .borang{display:grid;gap:20px}
 .borang label,.isian{display:grid;gap:7px;font-weight:600;font-size:.9688rem}
-.borang input,.borang textarea,.isian input,.isian textarea,.isian select{width:100%;min-height:52px;padding:13px 16px;border:1.5px solid #B9A59B;border-radius:10px;background:#fff;font-weight:400;font-size:1.0625rem;line-height:1.5}
+.borang input,.borang textarea,.borang select,.isian input,.isian textarea,.isian select{width:100%;min-height:52px;padding:13px 16px;border:1.5px solid #B9A59B;border-radius:10px;background:#fff;font-weight:400;font-size:1.0625rem;line-height:1.5}
 .borang textarea{min-height:150px;resize:vertical}
-.borang input:focus,.borang textarea:focus,.isian input:focus,.isian textarea:focus,.isian select:focus{outline:3px solid var(--rimba);outline-offset:0;border-color:var(--rimba)}
+.borang input:focus,.borang textarea:focus,.borang select:focus,.isian input:focus,.isian textarea:focus,.isian select:focus{outline:3px solid var(--rimba);outline-offset:0;border-color:var(--rimba)}
 .borang .tombol{justify-self:start}
 .jebak{position:absolute;left:-9999px}
 .kabar{font-weight:600;padding:12px 16px;background:var(--embun);color:var(--rimba)}

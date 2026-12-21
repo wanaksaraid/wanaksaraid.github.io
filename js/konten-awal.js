@@ -178,24 +178,44 @@ Jika hutan dibuka atas nama pembangunan, kesejahteraan masyarakat harus menjadi 
    Tidak ikut masuk ke database sungguhan. */
 window.WA_DIVISI = ["General Coordinator", "Administrative & Digital Operations", "Financial Operations Officer", "Strategic Program Officer", "Strategic Research Officer", "Forestry & Conservation Hub", "Ecology & Climate Hub", "Environmental Law & Policy Hub", "Sustainable Agriculture Hub"];
 
+window.WA_SDG = [
+  [1, "Tanpa Kemiskinan", "#E5243B"], [2, "Tanpa Kelaparan", "#DDA63A"], [3, "Kehidupan Sehat dan Sejahtera", "#4C9F38"],
+  [4, "Pendidikan Berkualitas", "#C5192D"], [5, "Kesetaraan Gender", "#FF3A21"], [6, "Air Bersih dan Sanitasi Layak", "#26BDE2"],
+  [7, "Energi Bersih dan Terjangkau", "#FCC30B"], [8, "Pekerjaan Layak dan Pertumbuhan Ekonomi", "#A21942"], [9, "Industri, Inovasi, dan Infrastruktur", "#FD6925"],
+  [10, "Berkurangnya Kesenjangan", "#DD1367"], [11, "Kota dan Permukiman Berkelanjutan", "#FD9D24"], [12, "Konsumsi dan Produksi yang Bertanggung Jawab", "#BF8B2E"],
+  [13, "Penanganan Perubahan Iklim", "#3F7E44"], [14, "Ekosistem Lautan", "#0A97D9"], [15, "Ekosistem Daratan", "#56C02B"],
+  [16, "Perdamaian, Keadilan, dan Kelembagaan yang Tangguh", "#00689D"], [17, "Kemitraan untuk Mencapai Tujuan", "#19486A"]
+];
+
 window.WA_CONTOH = {
   tim: [1, 2, 3, 4].map(n => ({ id: "t" + n, nama: "Nama anggota " + n, jabatan: ["General Coordinator", "Strategic Research Officer", "Administrative & Digital Operations", "Forestry & Conservation Hub"][n - 1], foto: "", linkedin: "https://www.linkedin.com/", urutan: n })),
   proyek: [
-    { id: "p1", nama: "Aksi penghijauan pesisir (contoh)", deskripsi: "Penanaman 1.000 bibit mangrove di Desa Mandrajaya.", status: "berjalan", penanggung: "Nama anggota 4", mulai: "2026-12-01", tenggat: "2027-03-31" },
-    { id: "p2", nama: "Konten mingguan Kabar Hutan (contoh)", deskripsi: "Rangkuman berita hutan tiap pekan untuk Instagram dan situs.", status: "berjalan", penanggung: "Nama anggota 3", mulai: "2026-12-07", tenggat: "2027-01-31" },
-    { id: "p3", nama: "Kajian RUU Kehutanan (contoh)", deskripsi: "Policy brief empat pertanyaan untuk pembahasan RUU.", status: "rencana", penanggung: "Nama anggota 2", mulai: null, tenggat: "2027-02-28" }
+    { id: "p1", nama: "Aksi penghijauan pesisir (contoh)", deskripsi: "Rehabilitasi pesisir dengan 1.000 bibit mangrove bersama warga dan nelayan.", status: "berjalan", penanggung: "Pengurus contoh", mulai: "2026-12-01", tenggat: "2027-03-31",
+      lokasi: "Desa Mandrajaya, Kabupaten Sukabumi", lat: -7.3936, lng: 106.5427, sdgs: [13, 14, 15, 17], program: "Survei lokasi dan zonasi tanam\nPembibitan bersama kelompok tani\nPenanaman 1.000 bibit\nPemantauan bulanan",
+      pendaftaran_buka: true, formulir: [{ label: "Nomor WhatsApp", jenis: "telepon", wajib: true }, { label: "Asal kampus atau instansi", jenis: "teks", wajib: true }, { label: "Ikut di hari apa?", jenis: "pilihan", wajib: true, opsi: ["Sabtu", "Minggu", "Keduanya"] }, { label: "Motivasi ikut", jenis: "paragraf", wajib: false }] },
+    { id: "p2", nama: "Kabar Hutan mingguan (contoh)", deskripsi: "Rangkuman berita kehutanan tiap pekan untuk Instagram dan situs.", status: "berjalan", penanggung: "Admin contoh", mulai: "2026-12-07", tenggat: "2027-06-30",
+      lokasi: "Kampus IPB Dramaga, Bogor", lat: -6.5571, lng: 106.7317, sdgs: [4, 13, 15], program: "Kurasi berita mingguan\nPenulisan naskah\nDesain carousel\nUnggah setiap Senin", pendaftaran_buka: false, formulir: [] },
+    { id: "p3", nama: "Kajian RUU Kehutanan (contoh)", deskripsi: "Policy brief empat pertanyaan untuk pembahasan RUU Kehutanan.", status: "rencana", penanggung: "Pengurus contoh", mulai: "2027-01-15", tenggat: "2027-02-28",
+      lokasi: "Jakarta", lat: -6.2088, lng: 106.8456, sdgs: [15, 16], program: "Mengumpulkan naskah RUU\nDiskusi terbatas\nMenulis policy brief", pendaftaran_buka: false, formulir: [] }
   ],
   tugas: [
-    { id: "g1", proyek_id: "p1", judul: "Survei lokasi dan zonasi tanam", petugas: "Nama anggota 4", tenggat: "2026-12-18", status: "selesai" },
-    { id: "g2", proyek_id: "p1", judul: "Koordinasi dengan perangkat desa", petugas: "Nama anggota 1", tenggat: "2026-12-28", status: "dikerjakan" },
-    { id: "g3", proyek_id: "p1", judul: "Pemesanan bibit", petugas: "Nama anggota 4", tenggat: "2027-01-10", status: "belum" },
-    { id: "g4", proyek_id: "p1", judul: "Dokumentasi dan laporan", petugas: "Nama anggota 3", tenggat: "2027-03-20", status: "belum" },
-    { id: "g5", proyek_id: "p2", judul: "Edisi pertama", petugas: "Nama anggota 3", tenggat: "2026-12-14", status: "selesai" },
-    { id: "g6", proyek_id: "p2", judul: "Edisi kedua", petugas: "Nama anggota 3", tenggat: "2026-12-21", status: "dikerjakan" },
-    { id: "g7", proyek_id: "p3", judul: "Kumpulkan naskah RUU dan tanggapan", petugas: "Nama anggota 2", tenggat: "2027-01-15", status: "belum" }
+    { id: "g1", proyek_id: "p1", judul: "Survei lokasi dan zonasi tanam", deskripsi: "Petakan zona depan dan belakang, catat jenis yang cocok.", petugas_id: "u-pengurus", petugas: "Pengurus contoh", pembuat: "u-admin", prioritas: "tinggi", tenggat: "2026-12-18", status: "selesai", tautan: "https://docs.google.com/document/d/contoh", dikumpulkan: "2026-12-17T08:00:00Z" },
+    { id: "g2", proyek_id: "p1", judul: "Koordinasi dengan perangkat desa", deskripsi: "Surat izin dan jadwal pertemuan dengan kepala desa.", petugas_id: "u-admin", petugas: "Admin contoh", pembuat: "u-pengurus", prioritas: "sedang", tenggat: "2026-12-28", status: "belum", tautan: "", dikumpulkan: null },
+    { id: "g3", proyek_id: "p1", judul: "Desain poster ajakan relawan", deskripsi: "Poster A3 dan versi Instagram 4:5.", petugas_id: "u-pengurus", petugas: "Pengurus contoh", pembuat: "u-admin", prioritas: "tinggi", tenggat: "2027-01-05", status: "belum", tautan: "", dikumpulkan: null },
+    { id: "g4", proyek_id: "p2", judul: "Edisi kedua Kabar Hutan", deskripsi: "Lima berita pilihan pekan ini.", petugas_id: "u-pengurus", petugas: "Pengurus contoh", pembuat: "u-admin", prioritas: "sedang", tenggat: "2026-12-21", status: "dikerjakan", tautan: "https://drive.google.com/contoh", dikumpulkan: "2026-12-20T10:00:00Z" }
   ],
   catatan: [
-    { id: "n1", proyek_id: "p1", penulis: "Nama anggota 4", isi: "Survei selesai. Zona depan cocok untuk api-api, zona belakang untuk bakau.", dibuat: "2026-12-18T09:20:00Z" }
+    { id: "n1", proyek_id: "p1", penulis: "Pengurus contoh", isi: "Survei selesai. Zona depan cocok untuk api-api, zona belakang untuk bakau.", dibuat: "2026-12-18T09:20:00Z" }
+  ],
+  pendaftaran: [],
+  surat: [
+    { id: "s1", nomor: "", perihal: "Undangan narasumber diskusi RUU Kehutanan", tanggal_isi: "2026-12-19", tujuan: "Dekan Fakultas Kehutanan dan Lingkungan IPB", lampiran: true, tanggal_surat: "2027-01-08", catatan: "Butuh tanda tangan General Coordinator.", status: "diajukan", pembuat: "u-pengurus", pengaju: "Pengurus contoh", dibuat: "2026-12-19T02:00:00Z" },
+    { id: "s2", nomor: "002/WA/XII/2026", perihal: "Permohonan izin kegiatan penanaman", tanggal_isi: "2026-12-10", tujuan: "Kepala Desa Mandrajaya", lampiran: false, tanggal_surat: "2026-12-12", catatan: "", status: "selesai", pembuat: "u-admin", pengaju: "Admin contoh", dibuat: "2026-12-10T02:00:00Z" }
+  ],
+  desain: [
+    { id: "d1", tenggat: "2026-12-27", divisi: "Aksi penghijauan pesisir (contoh)", nama: "Pengurus contoh", jenis: "Carousel", prioritas: "High", judul: "Ayo jadi relawan tanam mangrove", isi: "https://docs.google.com/document/d/contoh", pic_id: "u-admin", pic: "Admin contoh", status: "In Progress", unggah: "Queue", pembuat: "u-pengurus", dibuat: "2026-12-18T02:00:00Z" },
+    { id: "d2", tenggat: "2026-12-22", divisi: "Ecology & Climate Hub", nama: "Pengurus contoh", jenis: "Infografis", prioritas: "Medium", judul: "Karbon biru dalam angka", isi: "Tiga angka utama tentang simpanan karbon mangrove Indonesia, dengan sumber.", pic_id: null, pic: "", status: "To Do", unggah: "Queue", pembuat: "u-pengurus", dibuat: "2026-12-20T02:00:00Z" },
+    { id: "d3", tenggat: "2026-12-15", divisi: "Kabar Hutan mingguan (contoh)", nama: "Admin contoh", jenis: "Single post", prioritas: "Low", judul: "Kabar Hutan edisi pertama", isi: "", pic_id: "u-pengurus", pic: "Pengurus contoh", status: "Done", unggah: "Done", pembuat: "u-admin", dibuat: "2026-12-12T02:00:00Z" }
   ],
   pesan: [
     { id: "m1", nama: "Pengunjung contoh", email: "pengunjung@example.com", isi: "Halo, apakah mahasiswa dari kampus lain boleh ikut menulis?", dibaca: false, dibuat: "2026-12-19T03:10:00Z" }

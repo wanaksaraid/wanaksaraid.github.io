@@ -66,13 +66,22 @@ Pendaftar baru berstatus **Menunggu**. Admin menerimanya sebagai **Anggota** ata
 
 | | Menunggu | Anggota | Pengurus | Admin |
 | --- | --- | --- | --- | --- |
-| Melihat informasi proyek dan tugas | | Ya | Ya | Ya |
-| Menulis dan mengajukan artikel | | Ya | Ya | Ya |
+| Melihat proyek, peta lokasi, dan poin SDGs | | Ya | Ya | Ya |
+| Mendaftar proyek yang pendaftarannya dibuka | | Ya | Ya | Ya |
+| Menulis dan mengajukan artikel (tidak menerbitkan) | | Ya | Ya | Ya |
 | Menulis dan mengajukan kajian | | | Ya | Ya |
-| Membuat proyek, mengelola tugas, menulis catatan | | | Ya | Ya |
-| Menerbitkan tulisan, menghapus proyek | | | | Ya |
-| Mengatur kegiatan, tim, dan pesan masuk | | | | Ya |
-| Menyetujui akun, mengatur peran dan divisi | | | | Ya |
+| Memberi tugas ke pengurus lain, mengumpulkan tugas | | | Ya | Ya |
+| Mengajukan COPM Surat dan COPM Design | | | Ya | Ya |
+| Membuat dan mengubah proyek, mengatur formulir pendaftaran | | | | Ya |
+| Menyunting dan menerbitkan tulisan | | | | Ya |
+| Mengisi nomor dan status surat, PIC dan status desain | | | | Ya |
+| Mengatur kegiatan, tim, pesan masuk, dan akun | | | | Ya |
+
+**Tugas** hanya terlihat oleh pemberi tugas, penerimanya, dan admin. Penerima mengumpulkan tautan hasil kerja, lalu statusnya otomatis menjadi Dikerjakan. Hanya pemberi tugas atau admin yang bisa memindahkannya ke Selesai.
+
+**COPM Surat** hanya terlihat oleh pengajunya dan admin. **COPM Design** terlihat oleh semua pengurus supaya antrean desain bisa dipantau bersama. Pengaju bisa mengubah atau menghapus ajuannya selama admin belum memprosesnya.
+
+**Peta lokasi** memakai OpenStreetMap. Titik GPS bisa diambil dari Google Maps: klik kanan pada lokasi, lalu klik angka koordinat untuk menyalinnya.
 
 Status **Nonaktif** menutup dashboard untuk akun itu tanpa menghapusnya. Pakai untuk pendaftar yang ditolak atau anggota yang keluar.
 
