@@ -11,6 +11,10 @@ window.WA_CONFIG = {
   supabaseUrl: "https://dbcddibnmvccljziaitr.supabase.co",
   supabaseKey: "sb_publishable_iDi2MKnIDDj7DKm4A5v_EA_oNVAr6U5",
 
+  // Ubah menjadi true setelah login Google diaktifkan di Supabase
+  // (Authentication > Sign In / Providers > Google). Lihat PANDUAN.md langkah 4.
+  loginGoogle: false,
+
   nama: "Wana Aksara Indonesia",
   instagram: "wanaksara.id",
   whatsapp: "6281328321991",

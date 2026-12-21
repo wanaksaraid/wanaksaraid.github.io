@@ -3,9 +3,11 @@
   $(".merek").insertAdjacentHTML("afterbegin", `<img src="aset/logo.svg" width="48" height="32" alt="">`);
   const bilang = (t, salah) => { kabar.hidden = false; kabar.className = "kabar" + (salah ? " salah" : ""); kabar.textContent = t; };
   const lanjut = () => (location.href = "dashboard.html");
+  const google = !!WA.cfg.loginGoogle;
   const tampil = nama => {
     ["masuk", "daftar", "sandi"].forEach(n => ($("#form-" + n).hidden = n !== nama));
-    $(".tab").hidden = $("#google").hidden = $(".atau").hidden = nama === "sandi";
+    $(".tab").hidden = nama === "sandi";
+    $("#google").hidden = $(".atau").hidden = nama === "sandi" || !google;
     $("h1").textContent = { masuk: "Masuk ke dashboard", daftar: "Daftar akun baru", sandi: "Atur ulang kata sandi" }[nama];
     document.querySelectorAll(".tab button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === nama));
     $("#google").textContent = nama === "daftar" ? "Daftar dengan Google" : "Lanjutkan dengan Google";
@@ -23,7 +25,7 @@
     $(".contoh").hidden = false;
   }
   document.querySelectorAll(".tab button").forEach(b => b.addEventListener("click", () => { kabar.hidden = true; tampil(b.dataset.tab); }));
-  if (location.hash === "#daftar") tampil("daftar");
+  if (!pulih) tampil(location.hash === "#daftar" ? "daftar" : "masuk");
 
   const kirim = (f, aksi) => f.addEventListener("submit", async e => {
     e.preventDefault(); const b = f.querySelector("button:not([type=button])"); b.disabled = true; kabar.hidden = true;
