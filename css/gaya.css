@@ -233,7 +233,7 @@ p{margin:0}
 .tab{display:flex;gap:24px;border-bottom:2px solid var(--garis)}
 .tab button{border:0;background:none;padding:10px 0;font-weight:700;color:var(--redup);margin-bottom:-2px;border-bottom:4px solid transparent}
 .tab button[aria-selected=true]{color:var(--tanah);border-color:var(--jingga)}
-.google{background:#fff;color:var(--tanah);box-shadow:inset 0 0 0 1.5px #B9A59B;width:100%}.google:hover{background:var(--embun)}
+.google{background:#fff;color:var(--tanah);box-shadow:inset 0 0 0 1.5px #B9A59B;width:100%;gap:12px}.logo-google{width:20px;height:20px;flex:none}.google:hover{background:var(--embun)}
 .atau{display:flex;align-items:center;gap:14px;color:var(--redup);font-size:.9375rem;margin:-6px 0}.atau::before,.atau::after{content:"";flex:1;border-top:1px solid var(--garis)}
 .tautan-polos{border:0;background:none;padding:6px 0;justify-self:start;text-decoration:underline;color:var(--redup);font-weight:600;min-height:44px}
 .borang small{font-weight:400;color:var(--redup)}

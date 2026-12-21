@@ -10,7 +10,7 @@
     $("#google").hidden = $(".atau").hidden = nama === "sandi" || !google;
     $("h1").textContent = { masuk: "Masuk ke dashboard", daftar: "Daftar akun baru", sandi: "Atur ulang kata sandi" }[nama];
     document.querySelectorAll(".tab button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === nama));
-    $("#google").textContent = nama === "daftar" ? "Daftar dengan Google" : "Lanjutkan dengan Google";
+    $("#google span").textContent = nama === "daftar" ? "Daftar dengan Google" : "Lanjutkan dengan Google";
   };
 
   // Kembali dari tautan lupa kata sandi

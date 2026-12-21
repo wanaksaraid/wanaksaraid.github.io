@@ -13,7 +13,7 @@ window.WA_CONFIG = {
 
   // Ubah menjadi true setelah login Google diaktifkan di Supabase
   // (Authentication > Sign In / Providers > Google). Lihat PANDUAN.md langkah 4.
-  loginGoogle: false,
+  loginGoogle: true,
 
   nama: "Wana Aksara Indonesia",
   instagram: "wanaksara.id",
