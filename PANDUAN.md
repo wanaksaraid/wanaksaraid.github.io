@@ -1,0 +1,119 @@
+# Panduan situs Wana Aksara Indonesia
+
+Situs ini terdiri dari berkas HTML, CSS, dan JavaScript biasa. Tidak perlu proses build: unggah ke GitHub dan langsung jalan. Akun, artikel, dan data proyek disimpan di Supabase (gratis).
+
+## 1. Unggah ke GitHub Pages
+
+1. Buka repositori `wanaksaraid.github.io`. Situs lama masih ada di sana, jadi unduh dulu salinannya lewat **Code > Download ZIP**.
+2. Hapus berkas lama, lalu unggah **seluruh isi** folder ini (bukan foldernya) lewat **Add file > Upload files**. `index.html` harus berada di tingkat paling atas.
+3. Buka **Settings > Pages**. Pastikan **Source** berisi *Deploy from a branch*, cabang `main`, folder `/ (root)`.
+4. Tunggu satu sampai dua menit, lalu buka https://wanaksaraid.github.io
+
+Folder `.github` dan berkas `.nojekyll` diawali titik sehingga kadang tersembunyi di komputer. Di Windows aktifkan **View > Hidden items**, di Mac tekan **Cmd + Shift + titik**. Kalau `.github` tidak ikut terunggah, situs tetap jalan, hanya cadangan hariannya yang tidak aktif.
+
+Sampai langkah 2 selesai, situs berjalan dalam **mode contoh**: dashboard bisa dicoba, tetapi datanya hanya ada di peramban masing-masing.
+
+## 2. Sambungkan database
+
+Semua akun, artikel, proyek, dan pesan disimpan di **Supabase**, sebuah database PostgreSQL di internet. GitHub hanya menyimpan tampilan situs.
+
+1. Daftar di https://supabase.com, lalu buat proyek baru. Pilih wilayah **Southeast Asia (Singapore)** dan simpan kata sandi databasenya.
+2. Buka **SQL Editor > New query**. Tempel seluruh isi `database/skema.sql`, lalu tekan **Run**.
+3. Buka **Authentication > URL Configuration**:
+   - **Site URL**: `https://wanaksaraid.github.io`
+   - **Redirect URLs**: tambahkan `https://wanaksaraid.github.io/masuk.html`
+4. Buka **Project Settings > API Keys**. Salin **Project URL** dan kunci **publishable** (atau **anon**).
+5. Di GitHub, sunting `js/config.js` dan isi `supabaseUrl` serta `supabaseKey`.
+
+Kunci publishable memang boleh terlihat publik, karena hak akses dijaga aturan di database. **Jangan pernah** menaruh kunci `secret` atau `service_role` di GitHub.
+
+## 3. Aktifkan pengiriman email (wajib)
+
+Pendaftar harus mengonfirmasi emailnya. Ini yang membuat login Google dan login kata sandi aman digabung ke akun yang sama, dan membuat fitur **Lupa kata sandi** bekerja. Email bawaan Supabase hanya terkirim ke anggota tim proyek Supabase, jadi pakai Gmail komunitas (gratis).
+
+1. Di akun Gmail komunitas, aktifkan **Verifikasi 2 Langkah**, lalu buat **Sandi Aplikasi** di https://myaccount.google.com/apppasswords. Salin 16 hurufnya.
+2. Di Supabase, buka **Authentication > Emails > SMTP Settings**, nyalakan **Enable custom SMTP**:
+   - Sender email: alamat Gmail itu, Sender name: `Wana Aksara Indonesia`
+   - Host `smtp.gmail.com`, Port `465`
+   - Username: alamat Gmail itu, Password: sandi aplikasi tadi
+3. Buka **Authentication > Sign In / Providers > Email** dan pastikan **Confirm email** menyala.
+
+## 4. Aktifkan masuk dengan Google
+
+1. Buka https://console.cloud.google.com, buat proyek baru (misalnya `wana-aksara`).
+2. Buka **Google Auth Platform**. Isi nama aplikasi, email dukungan, dan pilih **External**. Di bagian **Audience**, tekan **Publish app** supaya semua akun Google bisa masuk.
+3. Buka **Clients > Create client**, pilih **Web application**:
+   - **Authorized JavaScript origins**: `https://wanaksaraid.github.io`
+   - **Authorized redirect URIs**: salin **Callback URL** dari Supabase (**Authentication > Sign In / Providers > Google**), bentuknya `https://xxxx.supabase.co/auth/v1/callback`
+4. Salin **Client ID** dan **Client secret**, tempel di halaman Google tadi di Supabase, lalu nyalakan **Enable Sign in with Google**.
+
+Orang yang sudah daftar dengan email lalu masuk dengan Google memakai email yang sama akan masuk ke akun yang sama.
+
+## 5. Jadikan dirimu admin
+
+1. Buka halaman **Masuk > Daftar** di situs. Daftar dengan email komunitas dan username `wanawani`, lalu konfirmasi email.
+2. Di **SQL Editor**, jalankan baris ini:
+
+```sql
+update public.profil set peran = 'admin', divisi = 'General Coordinator' where username = 'wanawani';
+```
+
+3. Muat ulang dashboard. Persetujuan berikutnya cukup dari menu **Anggota**.
+
+## Peran dan hak akses
+
+Pendaftar baru berstatus **Menunggu**. Admin menerimanya sebagai **Anggota** atau **Pengurus**. Pengurus wajib punya divisi, sedangkan admin boleh punya divisi.
+
+| | Menunggu | Anggota | Pengurus | Admin |
+| --- | --- | --- | --- | --- |
+| Melihat informasi proyek dan tugas | | Ya | Ya | Ya |
+| Menulis dan mengajukan artikel | | Ya | Ya | Ya |
+| Menulis dan mengajukan kajian | | | Ya | Ya |
+| Membuat proyek, mengelola tugas, menulis catatan | | | Ya | Ya |
+| Menerbitkan tulisan, menghapus proyek | | | | Ya |
+| Mengatur kegiatan, tim, dan pesan masuk | | | | Ya |
+| Menyetujui akun, mengatur peran dan divisi | | | | Ya |
+
+Status **Nonaktif** menutup dashboard untuk akun itu tanpa menghapusnya. Pakai untuk pendaftar yang ditolak atau anggota yang keluar.
+
+Daftar divisi ada di `database/skema.sql` dan `js/konten-awal.js`. Kalau suatu saat berubah, ubah keduanya, lalu jalankan ulang `skema.sql`.
+
+## Supaya data tidak hilang
+
+- Supabase gratis **menjeda** proyek yang sepi selama seminggu. Datanya tetap ada. Kalau terjadi, buka Supabase dan tekan **Restore project**.
+- `.github/workflows/cadangan.yml` menyalin konten publik ke `cadangan/data.json` setiap hari. Ini sekaligus membuat database tetap aktif, walaupun Supabase tidak menjaminnya. Coba jalankan sekali lewat tab **Actions > Cadangan harian > Run workflow**.
+- Bila database tidak bisa dihubungi, halaman publik otomatis memakai cadangan itu.
+- Proyek, tugas, pesan, dan anggota **tidak** ikut dicadangkan ke GitHub karena repositorinya publik. Sebulan sekali, unduh lewat **Table Editor > Export > CSV** di Supabase.
+- Gambar yang diunggah tersimpan di Supabase Storage. Simpan berkas aslinya di Drive.
+
+## Pertanyaan umum
+
+**Anggota lupa kata sandi.** Di halaman Masuk, tulis emailnya lalu tekan **Lupa kata sandi?**. Tautan pembuatan kata sandi baru akan dikirim ke email itu. Anggota yang daftar lewat Google bisa membuat kata sandi di **Akun saya** supaya bisa juga masuk dengan username.
+
+**Catatan privasi.** Login dengan username mencari email pemilik username itu. Orang yang menebak username seseorang bisa mengetahui emailnya, jadi sarankan anggota tidak memakai username yang mudah ditebak bila emailnya ingin dirahasiakan.
+
+**Mengganti teks beranda.** Sunting `index.html`. Artikel, kajian, kegiatan, dan tim diatur dari dashboard.
+
+**Mengganti warna.** Ubah daftar warna di bagian atas `css/gaya.css`.
+
+**Mengganti kontak.** Ubah `js/config.js` (kaki halaman) dan bagian kontak di `index.html`.
+
+**Mencoba di komputer sendiri.** Pakai ekstensi *Live Server* di VS Code, lalu buka `index.html`.
+
+## Isi folder
+
+| Bagian | Isi |
+| --- | --- |
+| `index.html`, `artikel.html`, `kajian.html`, `kegiatan.html`, `baca.html` | Halaman publik |
+| `masuk.html`, `dashboard.html` | Login dan dashboard |
+| `js/config.js` | Pengaturan database dan kontak |
+| `js/situs.js` | Menu, kaki halaman, serta animasi GSAP, Motion, dan Lenis |
+| `database/skema.sql` | Struktur dan aturan akses database |
+| `cadangan/` | Cadangan konten |
+| `vendor/` | Pustaka: GSAP 3.15, Motion 15, Lenis 1.3, Supabase JS 2, Marked, DOMPurify |
+
+## Merevisi situs setelah terbit
+
+- **Isi situs** (artikel, kajian, kegiatan, tim dan LinkedIn-nya, proyek): ubah dari dashboard. Langsung tampil, tanpa GitHub.
+- **Tampilan atau kode**: sunting berkasnya di GitHub (buka berkas, ikon pensil, **Commit changes**), atau minta Claude yang mengubah dan mengunggahnya kalau GitHub sudah disambungkan ke Claude. Perubahan tampil satu sampai dua menit kemudian. Kalau belum berubah, muat ulang dengan Ctrl + Shift + R.
+- Riwayat setiap perubahan tersimpan di tab **Commits**, jadi versi lama selalu bisa dikembalikan.

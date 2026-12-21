@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk | Wana Aksara Indonesia</title>
+<meta name="description" content="Masuk ke dashboard Wana Aksara Indonesia.">
+<meta property="og:title" content="Masuk | Wana Aksara Indonesia">
+<meta property="og:description" content="Masuk ke dashboard Wana Aksara Indonesia.">
+<meta property="og:image" content="https://wanaksaraid.github.io/aset/gambar/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F07A4A">
+<link rel="icon" href="aset/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="aset/ikon-180.png">
+<link rel="preload" href="aset/font/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/gaya.css">
+</head>
+<body data-halaman="masuk">
+<main class="masuk-halaman">
+  <div class="masuk-gambar"><img src="aset/gambar/hero.webp" alt=""></div>
+  <div class="masuk-isi">
+    <a class="merek" href="index.html" aria-label="Kembali ke beranda" style="margin:0"><span>Wana Aksara<br>Indonesia</span></a>
+    <h1>Masuk ke dashboard</h1>
+    <div class="contoh" hidden><p><b>Mode contoh.</b> Database belum tersambung, jadi data hanya tersimpan di browser ini. Masuk dengan username <b>admin</b>, <b>pengurus</b>, <b>anggota</b>, atau <b>pendaftar</b> dan kata sandi apa saja. Isi dashboard mengikuti peran akunnya.</p></div>
+    <div class="tab" role="tablist"><button role="tab" data-tab="masuk" aria-selected="true">Masuk</button><button role="tab" data-tab="daftar" aria-selected="false">Daftar</button></div>
+    <button class="tombol google" type="button" id="google">Lanjutkan dengan Google</button>
+    <p class="atau"><span>atau pakai email</span></p>
+    <form class="borang" id="form-masuk">
+      <label>Email atau username<input name="identitas" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Kata sandi<input name="sandi" type="password" required autocomplete="current-password"></label>
+      <button class="tombol">Masuk</button>
+      <button class="tautan-polos" type="button" id="lupa">Lupa kata sandi?</button>
+    </form>
+    <form class="borang" id="form-daftar" hidden>
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Username<input name="username" required minlength="3" maxlength="30" pattern="[a-z0-9_.]{3,30}" autocomplete="username" autocapitalize="none" spellcheck="false"><small>3 sampai 30 huruf kecil, angka, titik, atau garis bawah. Bisa dipakai untuk masuk.</small></label>
+      <label>Kata sandi, minimal 8 karakter<input name="sandi" type="password" required minlength="8" autocomplete="new-password"></label>
+      <button class="tombol">Daftar</button>
+      <p class="samar">Setelah daftar, admin akan menyetujui akunmu sebagai anggota atau pengurus.</p>
+    </form>
+    <form class="borang" id="form-sandi" hidden>
+      <p>Buat kata sandi baru untuk akunmu.</p>
+      <label>Kata sandi baru, minimal 8 karakter<input name="sandi" type="password" required minlength="8" autocomplete="new-password"></label>
+      <button class="tombol">Simpan kata sandi</button>
+    </form>
+    <p class="kabar" id="kabar" role="status" hidden></p>
+  </div></main>
+<script src="js/config.js"></script>
+<script src="js/konten-awal.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="js/data.js"></script>
+<script src="js/masuk.js"></script>
+</body>
+</html>
