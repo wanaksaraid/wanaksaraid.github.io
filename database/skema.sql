@@ -166,6 +166,9 @@ create table if not exists public.surat (
   dibuat timestamptz not null default now()
 );
 
+alter table public.surat add column if not exists berkas text not null default '';
+alter table public.surat add column if not exists nama_berkas text not null default '';
+
 create table if not exists public.desain (
   id uuid primary key default gen_random_uuid(),
   tenggat date not null,
@@ -361,8 +364,10 @@ begin
   if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin' then
     if tg_op = 'INSERT' then
       new.nomor := ''; new.status := 'diajukan'; new.pembuat := auth.uid(); new.tanggal_isi := current_date;
-    elsif (new.nomor, new.status, new.pembuat, new.tanggal_isi) is distinct from (old.nomor, old.status, old.pembuat, old.tanggal_isi) then
-      raise exception 'Nomor dan status surat diisi oleh admin.';
+      new.berkas := ''; new.nama_berkas := '';
+    elsif (new.nomor, new.status, new.pembuat, new.tanggal_isi, new.berkas, new.nama_berkas)
+          is distinct from (old.nomor, old.status, old.pembuat, old.tanggal_isi, old.berkas, old.nama_berkas) then
+      raise exception 'Nomor, status, dan berkas surat diisi oleh admin.';
     end if;
   end if;
   if tg_op = 'INSERT' then new.pengaju := coalesce(public.nama_profil(new.pembuat), new.pengaju); end if;
@@ -562,6 +567,23 @@ create policy wa_media_unggah on storage.objects for insert to authenticated
 drop policy if exists wa_media_hapus on storage.objects;
 create policy wa_media_hapus on storage.objects for delete to authenticated
   using (bucket_id = 'media' and (select public.peran_saya()) = 'admin');
+
+-- Berkas surat jadi: hanya admin yang mengunggah, hanya pengaju surat dan admin yang bisa mengunduh
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('surat', 'surat', false, 10485760, array['application/pdf','application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document','image/jpeg','image/png'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists wa_surat_unggah on storage.objects;
+create policy wa_surat_unggah on storage.objects for insert to authenticated
+  with check (bucket_id = 'surat' and (select public.peran_saya()) = 'admin');
+drop policy if exists wa_surat_unduh on storage.objects;
+create policy wa_surat_unduh on storage.objects for select to authenticated
+  using (bucket_id = 'surat' and ((select public.peran_saya()) = 'admin'
+    or exists (select 1 from public.surat s where s.berkas = objects.name and s.pembuat = (select auth.uid()))));
+drop policy if exists wa_surat_berkas_hapus on storage.objects;
+create policy wa_surat_berkas_hapus on storage.objects for delete to authenticated
+  using (bucket_id = 'surat' and (select public.peran_saya()) = 'admin');
 
 -- ---------- Konten awal ----------
 -- Diisi hanya kalau tabel tulisan masih kosong, supaya konten yang sudah dihapus tidak muncul lagi

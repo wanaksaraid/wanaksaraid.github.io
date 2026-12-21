@@ -92,7 +92,9 @@
           tulis();
         },
         async kirimPesan(p) { const d = baca(); d.pesan.push({ id: "x" + Date.now(), ...p, dibaca: false, dibuat: new Date().toISOString() }); tulis(); },
-        async unggah(blob) { return await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }); }
+        async unggah(blob) { return await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }); },
+        async unggahSurat(berkas) { return await this.unggah(berkas); },
+        async tautanSurat(jalur) { return jalur; }
       },
       akun: {
         async saya() { return saya(); },
@@ -168,6 +170,14 @@
         },
         async kirimPesan(p) { await jalan(sb.from("pesan").insert(p)); },
         async rpc(nama, arg) { return (await jalan(sb.rpc(nama, arg || {}))) || []; },
+        // Surat jadi disimpan di tempat privat; unduhannya memakai tautan sementara (5 menit)
+        async unggahSurat(berkas, id) {
+          const eks = (berkas.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const jalur = `${id}/${Date.now()}-${WA.slug(berkas.name.replace(/\.[^.]+$/, "")) || "surat"}.${eks}`;
+          await jalan(sb.storage.from("surat").upload(jalur, berkas, { contentType: berkas.type || "application/pdf" }));
+          return jalur;
+        },
+        async tautanSurat(jalur, nama) { return (await jalan(sb.storage.from("surat").createSignedUrl(jalur, 300, { download: nama || true }))).signedUrl; },
         async unggah(blob, nama) {
           const eks = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" }[blob.type] || "bin";
           const dasar = (nama || "berkas").toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/g, "-").slice(0, 40);

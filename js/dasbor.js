@@ -235,7 +235,7 @@
   }
   function kartuTugas(x, namaPengurus, proyek) {
     const pemberi = admin || x.pembuat === saya.id, penerima = x.petugas_id === saya.id;
-    return `<article class="tugas prioritas-${esc(x.prioritas || "sedang")}" data-id="${x.id}">
+    return `<article class="tugas prioritas-${esc(x.prioritas || "sedang")}" data-id="${x.id}" tabindex="0" role="button" aria-label="Buka tugas ${esc(x.judul)}">
       <div class="tugas-atas"><span class="prioritas ${esc(x.prioritas || "sedang")}">${STATUS[x.prioritas] || "Sedang"}</span>${proyek ? `<small>${esc(proyek)}</small>` : ""}</div>
       <b>${esc(x.judul)}</b>${x.deskripsi ? `<p class="tugas-desk">${esc(x.deskripsi)}</p>` : ""}
       <small>Untuk ${esc(x.petugas || "-")}${namaPengurus[x.pembuat] ? `, dari ${esc(namaPengurus[x.pembuat])}` : ""}</small>${tenggat(x.tenggat, x.status)}
@@ -251,7 +251,40 @@
       const u = el.querySelector("[data-ubah-t]"); if (u) u.onclick = () => borang("tugas", x, "Ubah tugas", buka, isianTugas(para));
       const h = el.querySelector("[data-buang-t]"); if (h) h.onclick = async () => { if (await tanya("Hapus tugas ini?", `"${x.judul}" akan dihapus permanen.`, "Hapus tugas")) if ((await coba(() => data.hapus("tugas", x.id))) !== false) { sapa("Tugas dihapus"); buka(); } };
       const k = el.querySelector("[data-kumpul]"); if (k) k.onclick = () => kumpulkan(x);
+      // Klik di bagian kartu mana pun (selain tombol) membuka detail tugas
+      el.onclick = e => { if (!e.target.closest("button,select,a")) bukaTugas(x, para); };
+      el.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target === el) { e.preventDefault(); bukaTugas(x, para); } };
     });
+  }
+  function bukaTugas(x, para) {
+    const pemberi = admin || x.pembuat === saya.id, penerima = x.petugas_id === saya.id, nm = Object.fromEntries(para.map(p => [p.id, p.nama]));
+    const d = document.createElement("dialog");
+    d.innerHTML = `<form><p class="samar" style="margin:0">Tugas</p><h2>${esc(x.judul)}</h2><dl class="detail">
+      <div><dt>Untuk</dt><dd>${esc(x.petugas || "Belum ada penerima")}</dd></div><div><dt>Dari</dt><dd>${esc(nm[x.pembuat] || "-")}</dd></div>
+      <div><dt>Deadline</dt><dd>${x.tenggat ? tgl(x.tenggat) : "Tanpa deadline"} ${telat(x.tenggat, x.status) ? '<small class="telat">Sudah lewat</small>' : ""}</dd></div>
+      <div><dt>Prioritas</dt><dd><span class="prioritas ${esc(x.prioritas || "sedang")}">${STATUS[x.prioritas] || "Sedang"}</span></dd></div>
+      <div><dt>Status</dt><dd>${lencana(x.status)}</dd></div>
+      ${x.tautan ? `<div><dt>Hasil</dt><dd><a href="${WA.url(x.tautan)}" target="_blank" rel="noopener">${esc(x.tautan)}</a><small>Dikumpulkan ${tgl(x.dikumpulkan)}</small></dd></div>` : ""}</dl>
+      <h3>Deskripsi</h3><div class="isi-desain">${x.deskripsi ? tautkan(x.deskripsi) : '<span class="samar">Tidak ada deskripsi.</span>'}</div>
+      ${penerima && x.status !== "selesai" ? `<label class="isian" style="margin-top:8px">Tautan hasil kerja<input name="tautan" type="url" placeholder="https://drive.google.com/..." value="${esc(x.tautan || "")}"><small>Google Drive, Docs, Canva, atau tautan lain. Pastikan aksesnya terbuka untuk pemberi tugas.</small></label>` : ""}
+      ${penerima && x.status === "selesai" ? '<p class="kabar">Tugas ini sudah ditandai selesai oleh pemberi tugas.</p>' : ""}
+      ${!penerima && !pemberi ? "" : !x.petugas_id && pemberi ? '<p class="kabar salah">Tugas ini belum punya penerima. Klik Ubah lalu pilih pengurusnya.</p>' : ""}
+      ${pemberi ? `<label class="isian">Ubah status<select name="status">${["belum", "dikerjakan", "selesai"].map(y => `<option value="${y}"${y === x.status ? " selected" : ""}>${STATUS[y]}</option>`).join("")}</select></label>` : ""}
+      <div class="kaki-dialog">${pemberi ? '<button type="button" class="tombol polos" data-ubah>Ubah tugas</button>' : ""}<button type="button" class="tombol polos" data-batal>Tutup</button>${penerima && x.status !== "selesai" ? `<button class="tombol" value="kumpul">${x.tautan ? "Simpan tautan baru" : "Kumpulkan"}</button>` : pemberi ? '<button class="tombol" value="status">Simpan status</button>' : ""}</div></form>`;
+    document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+    d.querySelector("[data-batal]").onclick = () => d.close();
+    const ub = d.querySelector("[data-ubah]"); if (ub) ub.onclick = () => { d.close(); borang("tugas", x, "Ubah tugas", buka, isianTugas(para)); };
+    d.querySelector("form").onsubmit = async e => {
+      e.preventDefault(); const f = e.target, ubah = {};
+      if (f.tautan) {
+        const v = f.tautan.value.trim();
+        if (!/^https?:\/\//i.test(v)) return sapa("Tulis tautan hasil kerjamu, diawali https://", true);
+        if (v !== x.tautan) ubah.tautan = v;
+      }
+      if (f.status && f.status.value !== x.status) ubah.status = f.status.value;
+      if (!Object.keys(ubah).length) return d.close();
+      if (await coba(() => data.simpan("tugas", { id: x.id, ...ubah }))) { d.close(); sapa(ubah.tautan ? "Tugas dikumpulkan. Statusnya sekarang Dikerjakan." : "Status tugas disimpan"); buka(); }
+    };
   }
   function kumpulkan(x) {
     const d = document.createElement("dialog");
@@ -426,14 +459,29 @@
     async surat() {
       const r = (await data.daftar("surat", { urut: "dibuat", turun: true })).filter(x => !saringSurat || x.status === saringSurat), semua = await data.daftar("surat");
       const SS = ["diajukan", "diproses", "selesai", "ditolak"], boleh = x => admin || (x.pembuat === saya.id && x.status === "diajukan");
-      return [atas("COPM Surat", admin ? "Isi nomor surat dan perbarui statusnya." : "Ajukan pembuatan surat ke admin. Nomor dan status diisi admin.", '<button class="tombol" id="baru">Ajukan surat</button>') +
+      return [atas("COPM Surat", admin ? "Isi nomor surat, perbarui statusnya, dan unggah surat yang sudah jadi." : "Ajukan pembuatan surat ke admin. Setelah jadi, suratnya bisa kamu unduh di sini.", '<button class="tombol" id="baru">Ajukan surat</button>') +
         `<div class="angka">${SS.map(s => `<span><b>${semua.filter(x => x.status === s).length}</b><span>${STATUS[s].toLowerCase()}</span></span>`).join("")}</div>
         <section class="panel"><div class="saring kecil">${[["", "Semua"], ...SS.map(s => [s, STATUS[s]])].map(([k, n]) => `<button type="button" data-saring="${k}" aria-pressed="${k === saringSurat}">${n}</button>`).join("")}</div>
-        ${r.length ? `<div class="gulir"><table class="tabel"><thead><tr><th>Diisi</th><th>Perihal</th><th>Tanggal surat</th><th>Lampiran</th><th>Nomor</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${tgl(x.tanggal_isi, 1)}<small>${esc(x.pengaju)}</small></td><td><b>${esc(x.perihal)}</b><small>Kepada ${esc(x.tujuan)}</small>${x.catatan ? `<small class="catatan-kecil">${esc(x.catatan)}</small>` : ""}</td><td>${tgl(x.tanggal_surat, 1) || "-"}</td><td>${x.lampiran ? "Ada" : "Tidak ada"}</td><td>${esc(x.nomor) || '<small>Belum ada</small>'}</td><td>${lencana(x.status)}</td><td><span class="aksi-baris">${boleh(x) ? `<button class="tombol polos kecil" data-ubah data-id="${x.id}">${admin ? "Proses" : "Ubah"}</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button>` : ""}</span></td></tr>`).join("")}</tbody></table></div>` : '<p class="samar">Belum ada surat di sini.</p>'}</section>`,
-      () => {
+        ${r.length ? `<div class="gulir"><table class="tabel"><thead><tr><th>Diisi</th><th>Perihal</th><th>Tanggal surat</th><th>Lampiran</th><th>Nomor</th><th>Status</th><th>Surat jadi</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${tgl(x.tanggal_isi, 1)}<small>${esc(x.pengaju)}</small></td><td><b>${esc(x.perihal)}</b><small>Kepada ${esc(x.tujuan)}</small>${x.catatan ? `<small class="catatan-kecil">${esc(x.catatan)}</small>` : ""}</td><td>${tgl(x.tanggal_surat, 1) || "-"}</td><td>${x.lampiran ? "Ada" : "Tidak ada"}</td><td>${esc(x.nomor) || '<small>Belum ada</small>'}</td><td>${lencana(x.status)}</td><td><span class="aksi-baris">${x.berkas ? `<button class="tombol kecil" data-unduh data-id="${x.id}">Unduh</button>` : '<small>Belum ada</small>'}${admin ? `<button class="tombol polos kecil" data-unggah-surat data-id="${x.id}">${x.berkas ? "Ganti" : "Unggah"}</button>` : ""}</span></td><td><span class="aksi-baris">${boleh(x) ? `<button class="tombol polos kecil" data-ubah data-id="${x.id}">${admin ? "Proses" : "Ubah"}</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button>` : ""}</span></td></tr>`).join("")}</tbody></table></div><input type="file" id="berkas-surat" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" hidden>` : '<p class="samar">Belum ada surat di sini.</p>'}</section>`,      () => {
         isi.querySelectorAll("[data-saring]").forEach(b => (b.onclick = () => { saringSurat = b.dataset.saring; buka(); }));
         klik("#baru", () => borang("surat", { lampiran: false, tanggal_isi: hariIni(), status: "diajukan" }, "Ajukan surat", buka, isianSurat()));
         klik("[data-ubah]", i => borang("surat", r.find(x => x.id === i), admin ? "Proses surat" : "Ubah ajuan surat", buka, isianSurat()));
+        klik("[data-unduh]", async (i, b) => {
+          const x = r.find(y => y.id === i); b.disabled = true;
+          const u = await coba(() => data.tautanSurat(x.berkas, x.nama_berkas || "surat")); b.disabled = false;
+          if (u) { const a = document.createElement("a"); a.href = u; a.download = x.nama_berkas || "surat"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove(); }
+        });
+        const pilihBerkas = isi.querySelector("#berkas-surat"); let untuk = null;
+        klik("[data-unggah-surat]", i => { untuk = r.find(y => y.id === i); pilihBerkas.click(); });
+        if (pilihBerkas) pilihBerkas.onchange = async () => {
+          const f = pilihBerkas.files[0]; pilihBerkas.value = ""; if (!f || !untuk) return;
+          if (f.size > 10485760) return sapa("Ukuran berkas paling besar 10 MB.", true);
+          if (!/\.(pdf|docx?|jpe?g|png)$/i.test(f.name)) return sapa("Pilih berkas PDF, Word, JPG, atau PNG.", true);
+          sapa("Mengunggah surat…");
+          const jalur = await coba(() => data.unggahSurat(f, untuk.id)); if (!jalur) return;
+          const st = ["diajukan", "diproses"].includes(untuk.status) ? "selesai" : untuk.status;
+          if (await coba(() => data.simpan("surat", { id: untuk.id, berkas: jalur, nama_berkas: f.name, status: st }))) { sapa(st === "selesai" && untuk.status !== "selesai" ? "Surat diunggah dan statusnya menjadi Selesai" : "Surat diunggah"); buka(); }
+        };
         buang("surat", r, "perihal");
       }];
     },

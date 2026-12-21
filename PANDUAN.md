@@ -79,7 +79,7 @@ Pendaftar baru berstatus **Menunggu**. Admin menerimanya sebagai **Anggota** ata
 
 **Tugas** hanya terlihat oleh pemberi tugas, penerimanya, dan admin. Penerima mengumpulkan tautan hasil kerja, lalu statusnya otomatis menjadi Dikerjakan. Hanya pemberi tugas atau admin yang bisa memindahkannya ke Selesai.
 
-**COPM Surat** hanya terlihat oleh pengajunya dan admin. **COPM Design** terlihat oleh semua pengurus supaya antrean desain bisa dipantau bersama. Pengaju bisa mengubah atau menghapus ajuannya selama admin belum memprosesnya.
+**COPM Surat** hanya terlihat oleh pengajunya dan admin. Admin mengunggah surat yang sudah jadi (PDF, Word, JPG, atau PNG, paling besar 10 MB) lewat tombol **Unggah** di kolom Surat jadi, lalu pengaju bisa mengunduhnya. Berkas surat disimpan di tempat privat, jadi tidak bisa dibuka orang lain walaupun tahu alamatnya. **COPM Design** terlihat oleh semua pengurus supaya antrean desain bisa dipantau bersama. Pengaju bisa mengubah atau menghapus ajuannya selama admin belum memprosesnya.
 
 **Peta lokasi** memakai OpenStreetMap. Titik GPS bisa diambil dari Google Maps: klik kanan pada lokasi, lalu klik angka koordinat untuk menyalinnya.
 

@@ -141,3 +141,6 @@ dialog h2{font-size:1.625rem}
 .centang{display:flex;gap:6px;align-items:center;font-size:.9375rem;white-space:nowrap}
 @media (max-width:960px){.dua.lebar-peta{grid-template-columns:minmax(0,1fr)}.peta{height:300px}.angka.lima{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.detail>div{grid-template-columns:minmax(0,1fr)}.pertanyaan{grid-template-columns:minmax(0,1fr) auto}.pertanyaan select{grid-column:1/-1}.sdg-pilih{grid-template-columns:minmax(0,1fr)}}
+.tugas[role=button]{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.tugas[role=button]:hover{transform:translateY(-2px)}
+.tugas[role=button]:focus-visible{outline:3px solid var(--rimba);outline-offset:2px}
