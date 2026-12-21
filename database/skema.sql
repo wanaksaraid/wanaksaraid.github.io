@@ -1,0 +1,475 @@
+-- ============================================================
+-- DATABASE WANA AKSARA INDONESIA (Supabase / PostgreSQL)
+-- Cara pakai: Supabase > SQL Editor > New query > tempel semua > Run.
+-- Aman dijalankan ulang: tidak menghapus data yang sudah ada.
+-- ============================================================
+
+-- ---------- Tabel ----------
+create table if not exists public.profil (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nama text not null default '' check (char_length(nama) <= 120),
+  email text,
+  peran text not null default 'menunggu',
+  dibuat timestamptz not null default now()
+);
+-- Kolom tambahan (aman untuk database lama)
+alter table public.profil add column if not exists username text;
+alter table public.profil add column if not exists divisi text;
+alter table public.profil drop constraint if exists profil_peran_check;
+alter table public.profil add constraint profil_peran_check
+  check (peran in ('menunggu','anggota','pengurus','admin','nonaktif'));
+alter table public.profil drop constraint if exists profil_username_check;
+alter table public.profil add constraint profil_username_check
+  check (username ~ '^[a-z0-9_.]{3,30}$');
+alter table public.profil drop constraint if exists profil_divisi_check;
+alter table public.profil add constraint profil_divisi_check check (divisi is null or divisi in (
+  'General Coordinator',
+  'Administrative & Digital Operations',
+  'Financial Operations Officer',
+  'Strategic Program Officer',
+  'Strategic Research Officer',
+  'Forestry & Conservation Hub',
+  'Ecology & Climate Hub',
+  'Environmental Law & Policy Hub',
+  'Sustainable Agriculture Hub'));
+create unique index if not exists profil_username_unik on public.profil (username);
+
+create table if not exists public.tulisan (
+  id uuid primary key default gen_random_uuid(),
+  jenis text not null check (jenis in ('artikel','kajian')),
+  slug text not null unique,
+  judul text not null,
+  ringkasan text not null default '',
+  isi text not null default '',
+  topik text not null default '',
+  penulis text not null default '',
+  sumber text not null default '',
+  sampul text not null default '',
+  berkas text not null default '',
+  tanggal date not null default current_date,
+  status text not null default 'draf',
+  pembuat uuid default auth.uid() references public.profil(id) on delete set null,
+  dibuat timestamptz not null default now(),
+  diubah timestamptz not null default now()
+);
+alter table public.tulisan drop constraint if exists tulisan_status_check;
+alter table public.tulisan add constraint tulisan_status_check check (status in ('draf','diajukan','terbit'));
+
+create table if not exists public.kegiatan (
+  id uuid primary key default gen_random_uuid(),
+  judul text not null,
+  deskripsi text not null default '',
+  lokasi text not null default '',
+  mulai date, selesai date,
+  status text not null default 'rencana' check (status in ('rencana','berjalan','selesai')),
+  sampul text not null default '',
+  terbit boolean not null default true,
+  urutan int not null default 0,
+  dibuat timestamptz not null default now()
+);
+
+create table if not exists public.tim (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null,
+  jabatan text not null default '',
+  foto text not null default '',
+  linkedin text not null default '',
+  urutan int not null default 0,
+  dibuat timestamptz not null default now()
+);
+alter table public.tim add column if not exists linkedin text not null default '';
+
+create table if not exists public.proyek (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null,
+  deskripsi text not null default '',
+  status text not null default 'rencana' check (status in ('rencana','berjalan','tertunda','selesai')),
+  penanggung text not null default '',
+  mulai date, tenggat date,
+  dibuat timestamptz not null default now()
+);
+
+create table if not exists public.tugas (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek(id) on delete cascade,
+  judul text not null,
+  petugas text not null default '',
+  tenggat date,
+  status text not null default 'belum' check (status in ('belum','dikerjakan','selesai')),
+  dibuat timestamptz not null default now()
+);
+
+create table if not exists public.catatan (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek(id) on delete cascade,
+  isi text not null,
+  penulis text not null default '',
+  pembuat uuid default auth.uid() references public.profil(id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+
+create table if not exists public.pesan (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null check (char_length(nama) between 1 and 120),
+  email text not null check (char_length(email) between 5 and 200),
+  isi text not null check (char_length(isi) between 1 and 4000),
+  dibaca boolean not null default false,
+  dibuat timestamptz not null default now()
+);
+
+create index if not exists tulisan_terbit on public.tulisan (jenis, status, tanggal desc);
+create index if not exists tugas_proyek on public.tugas (proyek_id);
+create index if not exists catatan_proyek on public.catatan (proyek_id);
+
+-- ---------- Fungsi ----------
+create or replace function public.peran_saya() returns text
+language sql stable security definer set search_path = '' as
+$$ select peran from public.profil where id = auth.uid() $$;
+
+-- Username unik dari permintaan pendaftar, atau dari email untuk akun Google.
+create or replace function public.buat_username(saran text, email text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare dasar text; hasil text; n int := 0;
+begin
+  dasar := lower(coalesce(nullif(trim(saran), ''), split_part(email, '@', 1), 'anggota'));
+  dasar := left(regexp_replace(dasar, '[^a-z0-9_.]', '', 'g'), 24);
+  if char_length(dasar) < 3 then dasar := dasar || 'anggota'; end if;
+  hasil := dasar;
+  while exists (select 1 from public.profil where username = hasil) loop
+    n := n + 1; hasil := dasar || n;
+  end loop;
+  return hasil;
+end $$;
+
+-- Setiap pendaftar baru (email atau Google) otomatis punya profil berstatus "menunggu".
+create or replace function public.buat_profil() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+begin
+  insert into public.profil (id, nama, email, username)
+  values (new.id,
+    left(coalesce(nullif(m->>'nama', ''), m->>'full_name', m->>'name', ''), 120),
+    new.email,
+    public.buat_username(m->>'username', new.email))
+  on conflict (id) do nothing;
+  return new;
+end $$;
+drop trigger if exists saat_pengguna_baru on auth.users;
+create trigger saat_pengguna_baru after insert on auth.users
+for each row execute function public.buat_profil();
+
+-- Profil lama tanpa username diberi username otomatis
+update public.profil set username = public.buat_username(null, email) where username is null;
+alter table public.profil alter column username set not null;
+
+-- Hanya admin yang boleh mengubah peran dan divisi. Admin terakhir tidak bisa diturunkan.
+create or replace function public.jaga_profil() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.username := lower(trim(new.username));
+  if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin'
+     and (new.peran, new.divisi, new.email, new.id, new.dibuat)
+         is distinct from (old.peran, old.divisi, old.email, old.id, old.dibuat) then
+    raise exception 'Hanya admin yang boleh mengubah peran dan divisi.';
+  end if;
+  if new.peran not in ('pengurus','admin') then new.divisi := null; end if;
+  if old.peran = 'admin' and new.peran <> 'admin'
+     and not exists (select 1 from public.profil where peran = 'admin' and id <> old.id) then
+    raise exception 'Harus ada minimal satu admin.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists jaga_profil on public.profil;
+create trigger jaga_profil before update on public.profil
+for each row execute function public.jaga_profil();
+
+-- Masuk dengan username: cari email pemilik username itu.
+create or replace function public.email_untuk_masuk(nama_pengguna text) returns text
+language sql stable security definer set search_path = '' as
+$$ select email from public.profil where username = lower(trim(nama_pengguna)) limit 1 $$;
+
+create or replace function public.username_tersedia(nama_pengguna text) returns boolean
+language sql stable security definer set search_path = '' as
+$$ select lower(trim(nama_pengguna)) ~ '^[a-z0-9_.]{3,30}$'
+     and not exists (select 1 from public.profil where username = lower(trim(nama_pengguna))) $$;
+
+create or replace function public.catat_ubah() returns trigger
+language plpgsql set search_path = '' as $$ begin new.diubah = now(); return new; end $$;
+drop trigger if exists tulisan_diubah on public.tulisan;
+create trigger tulisan_diubah before update on public.tulisan
+for each row execute function public.catat_ubah();
+
+-- Penahan spam formulir kontak: paling banyak 60 pesan per jam.
+create or replace function public.batasi_pesan() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.pesan where dibuat > now() - interval '1 hour') >= 60 then
+    raise exception 'Terlalu banyak pesan masuk. Coba lagi nanti.';
+  end if;
+  new.dibaca = false; new.dibuat = now();
+  return new;
+end $$;
+drop trigger if exists batasi_pesan on public.pesan;
+create trigger batasi_pesan before insert on public.pesan
+for each row execute function public.batasi_pesan();
+
+-- ---------- Izin akses API ----------
+-- Sejak 2026 Supabase tidak lagi membuka tabel baru secara otomatis,
+-- jadi izinnya harus ditulis. Aturan RLS di bawah tetap membatasi barisnya.
+grant usage on schema public to anon, authenticated;
+revoke all on public.profil, public.tulisan, public.kegiatan, public.tim,
+  public.proyek, public.tugas, public.catatan, public.pesan from anon, authenticated;
+grant select on public.tulisan, public.kegiatan, public.tim to anon, authenticated;
+grant insert (nama, email, isi) on public.pesan to anon, authenticated;
+grant insert, update, delete on public.tulisan, public.kegiatan, public.tim to authenticated;
+grant select, insert, update, delete on public.proyek, public.tugas, public.catatan to authenticated;
+grant select, delete on public.pesan to authenticated;
+grant update (dibaca) on public.pesan to authenticated;
+grant select on public.profil to authenticated;
+grant update (nama, username, peran, divisi) on public.profil to authenticated;
+revoke execute on function public.peran_saya(), public.buat_username(text, text), public.buat_profil(),
+  public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text) from public, anon;
+grant execute on function public.peran_saya() to anon, authenticated;
+grant execute on function public.email_untuk_masuk(text), public.username_tersedia(text) to anon, authenticated;
+
+-- ---------- Row Level Security ----------
+alter table public.profil enable row level security;
+alter table public.tulisan enable row level security;
+alter table public.kegiatan enable row level security;
+alter table public.tim enable row level security;
+alter table public.proyek enable row level security;
+alter table public.tugas enable row level security;
+alter table public.catatan enable row level security;
+alter table public.pesan enable row level security;
+
+do $$ declare p record; begin
+  for p in select policyname, tablename from pg_policies
+    where schemaname = 'public' and policyname like 'wa\_%'
+  loop execute format('drop policy %I on public.%I', p.policyname, p.tablename); end loop;
+end $$;
+
+-- Profil: setiap orang melihat dan mengubah miliknya, admin semuanya
+create policy wa_profil_lihat on public.profil for select to authenticated
+  using (id = (select auth.uid()) or (select public.peran_saya()) = 'admin');
+create policy wa_profil_ubah on public.profil for update to authenticated
+  using (id = (select auth.uid()) or (select public.peran_saya()) = 'admin')
+  with check (id = (select auth.uid()) or (select public.peran_saya()) = 'admin');
+
+-- Tulisan: publik melihat yang terbit. Anggota menulis artikel, pengurus artikel dan kajian,
+-- lalu mengajukannya. Hanya admin yang menerbitkan.
+create policy wa_tulisan_lihat on public.tulisan for select to anon, authenticated
+  using (status = 'terbit' or (select public.peran_saya()) = 'admin'
+         or (pembuat = (select auth.uid()) and (select public.peran_saya()) in ('anggota','pengurus')));
+create policy wa_tulisan_tambah on public.tulisan for insert to authenticated
+  with check ((select public.peran_saya()) = 'admin'
+    or (pembuat = (select auth.uid()) and status in ('draf','diajukan')
+        and ((select public.peran_saya()) = 'pengurus'
+             or ((select public.peran_saya()) = 'anggota' and jenis = 'artikel'))));
+create policy wa_tulisan_ubah on public.tulisan for update to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or (pembuat = (select auth.uid()) and status <> 'terbit' and (select public.peran_saya()) in ('anggota','pengurus')))
+  with check ((select public.peran_saya()) = 'admin'
+    or (pembuat = (select auth.uid()) and status in ('draf','diajukan')
+        and ((select public.peran_saya()) = 'pengurus'
+             or ((select public.peran_saya()) = 'anggota' and jenis = 'artikel'))));
+create policy wa_tulisan_hapus on public.tulisan for delete to authenticated
+  using ((select public.peran_saya()) = 'admin'
+    or (pembuat = (select auth.uid()) and status <> 'terbit' and (select public.peran_saya()) in ('anggota','pengurus')));
+
+-- Kegiatan dan tim: publik melihat, admin mengelola
+create policy wa_kegiatan_lihat on public.kegiatan for select to anon, authenticated
+  using (terbit or (select public.peran_saya()) = 'admin');
+create policy wa_kegiatan_kelola on public.kegiatan for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+create policy wa_tim_lihat on public.tim for select to anon, authenticated using (true);
+create policy wa_tim_kelola on public.tim for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+
+-- Proyek: anggota melihat, pengurus mengelola, admin juga menghapus
+create policy wa_proyek_lihat on public.proyek for select to authenticated
+  using ((select public.peran_saya()) in ('anggota','pengurus','admin'));
+create policy wa_proyek_tambah on public.proyek for insert to authenticated
+  with check ((select public.peran_saya()) in ('pengurus','admin'));
+create policy wa_proyek_ubah on public.proyek for update to authenticated
+  using ((select public.peran_saya()) in ('pengurus','admin'))
+  with check ((select public.peran_saya()) in ('pengurus','admin'));
+create policy wa_proyek_hapus on public.proyek for delete to authenticated
+  using ((select public.peran_saya()) = 'admin');
+
+-- Tugas: anggota melihat, pengurus dan admin mengelola
+create policy wa_tugas_lihat on public.tugas for select to authenticated
+  using ((select public.peran_saya()) in ('anggota','pengurus','admin'));
+create policy wa_tugas_kelola on public.tugas for all to authenticated
+  using ((select public.peran_saya()) in ('pengurus','admin'))
+  with check ((select public.peran_saya()) in ('pengurus','admin'));
+
+-- Catatan perkembangan proyek
+create policy wa_catatan_lihat on public.catatan for select to authenticated
+  using ((select public.peran_saya()) in ('anggota','pengurus','admin'));
+create policy wa_catatan_tambah on public.catatan for insert to authenticated
+  with check ((select public.peran_saya()) in ('pengurus','admin') and pembuat = (select auth.uid()));
+create policy wa_catatan_hapus on public.catatan for delete to authenticated
+  using ((select public.peran_saya()) = 'admin'
+         or (pembuat = (select auth.uid()) and (select public.peran_saya()) = 'pengurus'));
+
+-- Pesan kontak: siapa pun boleh mengirim, hanya admin yang membaca
+create policy wa_pesan_kirim on public.pesan for insert to anon, authenticated with check (true);
+create policy wa_pesan_lihat on public.pesan for select to authenticated using ((select public.peran_saya()) = 'admin');
+create policy wa_pesan_ubah on public.pesan for update to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+create policy wa_pesan_hapus on public.pesan for delete to authenticated using ((select public.peran_saya()) = 'admin');
+
+-- ---------- Penyimpanan gambar dan PDF ----------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', true, 10485760, array['image/webp','image/jpeg','image/png','application/pdf'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists wa_media_unggah on storage.objects;
+create policy wa_media_unggah on storage.objects for insert to authenticated
+  with check (bucket_id = 'media' and (select public.peran_saya()) in ('anggota','pengurus','admin'));
+drop policy if exists wa_media_hapus on storage.objects;
+create policy wa_media_hapus on storage.objects for delete to authenticated
+  using (bucket_id = 'media' and (select public.peran_saya()) = 'admin');
+
+-- ---------- Konten awal ----------
+insert into public.tulisan (id, jenis, slug, judul, topik, penulis, tanggal, status, ringkasan, sampul, sumber, berkas, isi) values
+('a1000000-0000-4000-8000-000000000001', 'artikel', 'tidak-semua-mangrove-sama', 'Tidak semua mangrove sama', 'Mangrove', 'Tim Wana Aksara', '2026-12-20', 'terbit', 'Bakau, api-api, dan pedada tumbuh di tempat berbeda dan punya akar yang berbeda. Kenalan dengan tiga jenis yang paling sering kita lihat.', 'aset/gambar/jenis-mangrove.webp', '', '', 'Dari jauh, hutan mangrove tampak seragam: hijau, rapat, dan berlumpur. Begitu didekati, bentuk akarnya langsung membedakan satu jenis dengan jenis lain.
+
+## Rhizophora, si bakau
+
+Akar tunjangnya melengkung keluar dari batang, mirip kaki laba-laba. Rhizophora tumbuh di lumpur yang sering tergenang, dan akar itulah yang membuatnya tetap tegak di tanah yang lembek.
+
+## Avicennia, si api-api
+
+Akar napasnya mencuat dari lumpur seperti pensil yang ditancapkan terbalik. Lumpur pesisir miskin oksigen, jadi akar ini mengambil udara langsung dari permukaan. Avicennia sering menjadi pionir di garis depan.
+
+## Sonneratia, si pedada
+
+Buahnya bisa diolah menjadi sirup dan dodol. Bagi warga pesisir, pedada adalah contoh bahwa mangrove yang tetap berdiri juga punya nilai ekonomi.
+
+## Mangrove tumbuh berlapis
+
+Ketiganya tidak tumbuh acak. Pasang surut, salinitas, dan jenis lumpur menentukan siapa tumbuh di mana. Api-api dan pedada cenderung berada di sisi laut, bakau di belakangnya, lalu peralihan ke daratan. Susunan ini disebut **zonasi**.
+
+> Menanam jenis yang salah di zona yang salah adalah cara paling mudah membuat bibit mati.
+
+Karena itu, rehabilitasi mangrove selalu dimulai dari pertanyaan sederhana: jenis apa yang memang cocok tumbuh di sini?'),
+('a1000000-0000-4000-8000-000000000002', 'artikel', '5-fakta-mangrove-indonesia', '5 fakta mangrove Indonesia yang jarang orang tahu', 'Mangrove', 'Tim Wana Aksara', '2026-12-20', 'terbit', 'Seperlima mangrove dunia ada di Indonesia, dan sebagian besar karbonnya justru tersimpan di lumpur, bukan di pohonnya.', 'aset/gambar/fakta-mangrove.webp', '', '', 'Mangrove sering dianggap semak di pinggir laut. Lima fakta ini menunjukkan perannya jauh lebih besar.
+
+## Luasnya sekitar 3,3 juta hektar
+
+Angka itu kira-kira seperlima dari seluruh mangrove dunia. Apa yang terjadi pada mangrove Indonesia ikut menentukan nasib mangrove global.
+
+## Simpanan karbonnya bisa 4 kali lipat
+
+Per hektar, mangrove bisa menyimpan karbon hingga sekitar empat kali lebih banyak dari hutan tropis daratan.
+
+## Karbonnya tersimpan di lumpur
+
+Sebagian besar karbon itu ada di bawah permukaan. Kalau mangrove ditebang, karbon di lumpur ikut lepas.
+
+## Akarnya meredam gelombang
+
+Jalinan akar mangrove meredam energi gelombang dan menahan abrasi, sehingga melindungi kampung di belakangnya.
+
+## Ia tempat tumbuh ikan dan udang
+
+Banyak jenis ikan dan udang yang kita makan menghabiskan masa mudanya di sela akar mangrove.
+
+Fakta mana yang paling membuatmu kaget?'),
+('a1000000-0000-4000-8000-000000000003', 'artikel', 'norwegia-membayar-indonesia', 'Norwegia membayar Indonesia US$100 juta. Untuk apa?', 'Iklim dan karbon', 'Tim Wana Aksara', '2026-12-20', 'terbit', 'Ini bukan hibah biasa. Uangnya baru cair setelah pengurangan emisi dari sektor hutan terbukti.', 'aset/gambar/dana-norwegia.webp', 'CNN Indonesia, 8 Desember 2026', '', 'Norwegia menyalurkan US$100 juta kepada Indonesia. Banyak yang mengira ini hibah. Sebenarnya ini **pembayaran berbasis hasil**: emisi turun dulu, dibuktikan, lalu uang cair.
+
+## Hitungannya
+
+- 10 juta ton CO₂e emisi yang berhasil dicegah dari sektor hutan
+- dikalikan US$10 per ton
+- menjadi US$100 juta
+
+## Siapa yang memeriksa?
+
+Hasilnya diverifikasi lewat sistem pengukuran, pelaporan, dan verifikasi (MRV) yang disepakati kedua negara. Adendum ketiga kerja sama ini ditandatangani pada 7 Desember 2026.
+
+## Artinya bagi hutan
+
+Skema ini memberi nilai ekonomi pada hutan yang tetap berdiri. Tantangannya ada di ujung: memastikan dana sampai ke masyarakat yang menjaga hutan di lapangan.
+
+Menurutmu, dana ini sebaiknya dipakai untuk apa?'),
+('b1000000-0000-4000-8000-000000000001', 'kajian', 'dari-api-ke-konsesi', 'Dari api ke konsesi: karhutla, konversi lahan, dan RUU Kehutanan', 'Karhutla', 'Tim Wana Aksara', '2026-12-20', 'terbit', 'Benarkah karhutla sebuah bencana, atau kejadian yang terencana? Kajian ini menelusuri pola terbakar, berubah tutupan, lalu muncul klaim atau izin.', 'aset/gambar/karhutla.webp', 'DPR RI, Mongabay Indonesia, Greenpeace Indonesia, Pantau Gambut, KKI Warsi, Walhi Riau, Gakkum KLHK, Koalisi Reset Kehutanan, GoodStats, ANTARA News, UU 41/1999, UU 32/2009, UU 39/2014', '', 'Hutan kita terus terbakar, sementara pergantian rezim belum pernah benar-benar mencegahnya. Kajian ini mengumpulkan bukti empiris untuk memilah mana yang alami dan mana yang menjadi pilihan tata kelola.
+
+## Pola yang berulang
+
+1. Ada pola ruang dan waktu yang berulang: terbakar, berubah tutupan menjadi monokultur, lalu muncul klaim atau izin.
+2. Lemahnya penegakan hukum dan pengaturan restorasi membuat pola ini murah secara hukum.
+3. Masyarakat lokal menanggung dua beban: dikriminalisasi sebagai pelaku lapangan dan menghirup asapnya.
+
+Sepanjang Januari 2019 sampai Desember 2024, 5,62 juta hektar terbakar. Sebanyak 1,12 juta hektar di antaranya terbakar berulang.
+
+## Setelah api, muncul kebun?
+
+Pada 2019, kebun sawit baru muncul di bekas kebakaran di Bukit Tigapuluh dan Berbak, Jambi, termasuk di hutan lindung dan wilayah restorasi. Pada 2024, lahan gambut bekas terbakar di Kalimantan Tengah dan Riau sudah ditumbuhi tunas sawit.
+
+Di tujuh provinsi sampel (2015 sampai 2020), hanya 3% sampel di kawasan hutan negara dan 1% di konsesi yang kembali menjadi hutan.
+
+## Korporasi pernah kalah, tapi efek jeranya?
+
+| Kasus | Putusan |
+| --- | --- |
+| PT Kallista Alam | Terbukti membakar 1.183 ha, Rp366 miliar |
+| PT Bumi Mekar Hijau | Membakar lebih dari 20 ribu ha, Rp78,5 miliar |
+| PT National Sago Prima | Kasasi MA, sekitar Rp1 triliun (ganti rugi dan pemulihan) |
+
+Masalahnya ada di eksekusi. Greenpeace mencatat belum ada satu pun kasus karhutla yang dibayar (data 2012 sampai 2018). Walhi Riau menyebut putusan perdata korporasi sekitar Rp17,7 triliun belum dieksekusi (data 2020).
+
+## Bencana atau terencana?
+
+Dua-duanya bisa benar. Kondisi kering membuat vegetasi mudah terbakar dan api di gambut bertahan lebih lama. Di sisi lain, BNPB menyebut ada bukti kesengajaan. Kemarau membuat lahan rentan, tetapi tata kelola yang membiarkan membuat kebakaran berulang. Istilah "terencana" tetap harus dibuktikan kasus per kasus lewat putusan pengadilan.
+
+## Yang harus dijawab RUU Kehutanan
+
+RUU Perubahan Keempat UU Kehutanan disetujui menjadi usul inisiatif DPR pada 27 Agustus 2026. Ada empat pertanyaan yang perlu dijawab:
+
+- Apakah lahan bekas terbakar dikunci dari alih fungsi dan wajib dipulihkan?
+- Apakah sanksi menyasar pemodal, atau hanya pelaku lapangan?
+- Bagaimana eksekusi putusan dijamin?
+- Apakah hak adat dan ruang kelola masyarakat dijamin sebelum izin usaha?
+
+> Api bisa dipicu alam, tapi pengulangannya adalah soal pilihan tata kelola.'),
+('b1000000-0000-4000-8000-000000000002', 'kajian', 'deforestasi-hilangnya-hutan-atau-gagalnya-pembangunan', 'Deforestasi: hilangnya hutan atau gagalnya pembangunan?', 'Deforestasi', 'Tim Wana Aksara', '2026-12-20', 'terbit', 'Pertanyaannya bukan hanya apakah hutan berkurang, tetapi untuk apa hutan dikonversi dan apakah manfaatnya sebanding.', 'aset/gambar/deforestasi.webp', '', '', 'Indonesia masih memiliki sekitar 95 juta hektar tutupan hutan, tetapi kehilangan tutupan hutan primer mencapai 1,1 juta hektar per tahun. Pada saat yang sama, lebih dari 25.000 spesies tumbuhan endemik menghadapi ancaman, sementara nilai jasa ekosistem yang hilang diperkirakan mencapai Rp84 triliun per tahun.
+
+Pertanyaan kritisnya: untuk apa hutan tersebut dikonversi, dan apakah manfaatnya sebanding dengan biaya ekologis yang ditanggung?
+
+## Hutan perlu dilihat secara kontekstual
+
+Perdebatan tentang hutan sering terjebak pada dua kubu: melindungi seluruh hutan, atau membuka hutan demi pembangunan. Padahal setiap kasus memiliki kondisi ekologis, kebutuhan masyarakat, tata kelola, dan dampak jangka panjang yang berbeda.
+
+## Ketika kita terlalu antroposentris
+
+Hutan dinilai dari manfaatnya bagi manusia: sumber kayu dan hasil hutan bukan kayu, lahan produksi, ruang pembangunan, sumber pendapatan. Perspektif ini penting, tetapi menjadi masalah ketika keuntungan ekonomi menjadi satu-satunya ukuran keberhasilan.
+
+## Ketika kita terlalu ekosentris
+
+Hutan juga memiliki nilai intrinsik yang tidak selalu dapat dihitung: jasa ekosistem, habitat, penyerap karbon, pengatur tata air. Namun menjaga hutan tidak berarti menutup seluruh peluang pemanfaatan sumber daya.
+
+## Pengelolaan hutan harus berbasis sains
+
+Keputusan mengenai hutan seharusnya bertumpu pada data dan penelitian, kondisi sosial masyarakat, analisis ekonomi, dan dampak ekologis jangka panjang.
+
+> Hutan bukan museum yang harus dibekukan. Hutan juga bukan komoditas yang bisa dieksploitasi tanpa batas.
+
+Jika hutan dibuka atas nama pembangunan, kesejahteraan masyarakat harus menjadi hasil yang nyata.')
+on conflict do nothing;
+
+insert into public.kegiatan (id, judul, deskripsi, lokasi, mulai, selesai, status, sampul, terbit, urutan) values
+('c1000000-0000-4000-8000-000000000001', 'Wana Aksara bersama FOLU Net Sink 2030', 'Kami terpilih sebagai penerima manfaat Layanan Dana Masyarakat FOLU Net Sink 2030 Periode Kelima. Dengan dukungan Kementerian Lingkungan Hidup dan BPDLH, kami mengawal aksi FOLU Biodiversity lewat penghijauan dan reboisasi.', '', null, null, 'berjalan', 'aset/gambar/folu.webp', true, 1),
+('c1000000-0000-4000-8000-000000000002', 'Aksi penghijauan pesisir: 1.000 bibit mangrove', 'Rehabilitasi dan penanaman mangrove untuk mencegah abrasi, menyerap karbon, dan memperkuat ekonomi nelayan.', 'Desa Mandrajaya, Kabupaten Sukabumi', null, null, 'rencana', 'aset/gambar/peredam-gelombang.webp', true, 2)
+on conflict do nothing;
+
+-- ============================================================
+-- LANGKAH TERAKHIR: jadikan akun wanawani sebagai admin.
+-- 1. Buka situs > Masuk > Daftar. Isi email komunitas, username wanawani,
+--    dan kata sandinya. Konfirmasi lewat email yang masuk.
+-- 2. Buka query baru di SQL Editor, tempel dua baris di bawah ini
+--    (tanpa tanda -- di depannya), lalu Run:
+-- update public.profil set peran = 'admin', divisi = 'General Coordinator'
+-- where username = 'wanawani';
+-- ============================================================
