@@ -74,14 +74,10 @@ create table if not exists public.tim (
   jabatan text not null default '',
   foto text not null default '',
   linkedin text not null default '',
-  divisi text not null default '',
   urutan int not null default 0,
   dibuat timestamptz not null default now()
 );
 alter table public.tim add column if not exists linkedin text not null default '';
-alter table public.tim add column if not exists divisi text not null default '';
-alter table public.tim drop constraint if exists tim_divisi_check;
-alter table public.tim add constraint tim_divisi_check check (divisi = '' or divisi in ('General Coordinator','Administrative & Digital Operations','Financial Operations Officer','Strategic Program Officer','Strategic Research Officer','Forestry & Conservation Hub','Ecology & Climate Hub','Environmental Law & Policy Hub','Sustainable Agriculture Hub'));
 
 create table if not exists public.proyek (
   id uuid primary key default gen_random_uuid(),

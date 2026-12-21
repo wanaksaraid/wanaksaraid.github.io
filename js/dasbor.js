@@ -67,7 +67,7 @@
       { pasang: [{ k: "mulai", n: "Mulai", jenis: "date" }, { k: "selesai", n: "Selesai", jenis: "date" }] },
       { pasang: [{ k: "urutan", n: "Urutan tampil", jenis: "number" }, { k: "terbit", n: "Tampil di situs", pilihan: [["ya", "Ya"], ["tidak", "Tidak"]] }] }
     ],
-    tim: [{ k: "nama", n: "Nama", wajib: 1 }, { k: "divisi", n: "Divisi", pilihan: [["", "Pilih divisi"], ...DIVISI.map(d => [d, d])] }, { k: "jabatan", n: "Jabatan", bantu: "Misalnya Koordinator, Sekretaris, atau Staf" }, { k: "linkedin", n: "Tautan LinkedIn", bantu: "Salin dari profil LinkedIn, misalnya https://www.linkedin.com/in/nama-kamu" }, { k: "foto", n: "Foto", jenis: "gambar" }, { k: "urutan", n: "Urutan tampil", jenis: "number" }],
+    tim: [{ k: "nama", n: "Nama", wajib: 1 }, { k: "jabatan", n: "Jabatan", wajib: 1, pilihan: [["", "Pilih jabatan"], ...DIVISI.map(d => [d, d])] }, { k: "linkedin", n: "Tautan LinkedIn", bantu: "Salin dari profil LinkedIn, misalnya https://www.linkedin.com/in/nama-kamu" }, { k: "foto", n: "Foto", jenis: "gambar" }, { k: "urutan", n: "Urutan tampil", jenis: "number" }],
     proyek: [
       { k: "nama", n: "Nama proyek", wajib: 1 }, { k: "deskripsi", n: "Deskripsi", jenis: "panjang" },
       { pasang: [{ k: "penanggung", n: "Penanggung jawab" }, { k: "status", n: "Status", pilihan: ["rencana", "berjalan", "tertunda", "selesai"] }] },
@@ -80,7 +80,7 @@
     if ((f.admin && !admin) || (f.hanya && f.hanya !== b.jenis)) return "";
     const v = b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
     if (f.jenis === "panjang") return `<label class="isian">${f.n}<textarea ${a} rows="3">${esc(v)}</textarea>${bantu}</label>`;
-    if (f.pilihan) return `<label class="isian">${f.n}<select ${a}>${f.pilihan.map(p => (Array.isArray(p) ? p : [p, STATUS[p]])).map(([x, y]) => `<option value="${x}"${x === v ? " selected" : ""}>${y}</option>`).join("")}</select>${bantu}</label>`;
+    if (f.pilihan) return `<label class="isian">${f.n}<select ${a}>${(v && !f.pilihan.some(p => (Array.isArray(p) ? p[0] : p) === v) ? [[v, v], ...f.pilihan] : f.pilihan).map(p => (Array.isArray(p) ? p : [p, STATUS[p]])).map(([x, y]) => `<option value="${x}"${x === v ? " selected" : ""}>${y}</option>`).join("")}</select>${bantu}</label>`;
     if (f.jenis === "gambar" || f.jenis === "pdf") return `<div class="isian"><span>${f.n}</span><div class="unggah" data-unggah="${f.jenis}"><input type="hidden" ${a} value="${esc(v)}"><span class="lihat">${f.jenis === "gambar" && WA.url(v) ? `<img src="${WA.url(v)}" alt="">` : v ? "Berkas terpasang" : ""}</span><button type="button" class="tombol polos kecil">${v ? "Ganti" : "Pilih"} ${f.jenis === "gambar" ? "gambar" : "PDF"}</button>${v ? '<button type="button" class="tombol polos kecil" data-lepas>Lepas</button>' : ""}<input type="file" accept="${f.jenis === "gambar" ? "image/*" : "application/pdf"}" hidden></div></div>`;
     if (f.jenis === "naskah") return `<div class="isian"><span>${f.n}</span><div class="penyunting"><div class="alat">
       ${[["## ", "Judul bagian"], ["**", "Tebal"], ["*", "Miring"], ["- ", "Daftar"], ["> ", "Kutipan"], ["tautan", "Tautan"], ["gambar", "Gambar"]].map(([t, n]) => `<button type="button" data-alat="${t}">${n}</button>`).join("")}<input type="file" accept="image/*" hidden></div>
@@ -237,7 +237,7 @@
     },
     async tim() {
       const r = await data.daftar("tim", { urut: "urutan" });
-      return [atas("Tim", "Orang yang diperkenalkan di beranda, lengkap dengan divisi, jabatan, dan LinkedIn.", '<button class="tombol" id="baru">Tambah orang</button>') + `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th></th><th>Nama</th><th>Urutan</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${WA.url(x.foto) ? `<img class="mini" src="${WA.url(x.foto)}" alt="">` : ""}</td><td><b>${esc(x.nama)}</b><small>${esc([x.jabatan, x.divisi].filter(Boolean).join(", "))}${x.linkedin ? ", ada LinkedIn" : ""}</small></td><td>${x.urutan}</td>${tombolBaris(x)}</tr>`).join("")}</tbody></table>` : "Belum ada anggota tim. Tambahkan supaya tampil di beranda."}</div>`,
+      return [atas("Tim", "Orang yang diperkenalkan di beranda, lengkap dengan jabatan dan LinkedIn.", '<button class="tombol" id="baru">Tambah orang</button>') + `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th></th><th>Nama</th><th>Urutan</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${WA.url(x.foto) ? `<img class="mini" src="${WA.url(x.foto)}" alt="">` : ""}</td><td><b>${esc(x.nama)}</b><small>${esc(x.jabatan)}${x.linkedin ? ", ada LinkedIn" : ""}</small></td><td>${x.urutan}</td>${tombolBaris(x)}</tr>`).join("")}</tbody></table>` : "Belum ada anggota tim. Tambahkan supaya tampil di beranda."}</div>`,
       () => { klik("#baru", () => borang("tim", { urutan: r.length + 1 }, "Tambah orang", buka)); klik("[data-ubah]", i => borang("tim", r.find(x => x.id === i), "Ubah data", buka)); buang("tim", r, "nama"); }];
     },
     async pesan() {

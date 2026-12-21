@@ -179,7 +179,7 @@ Jika hutan dibuka atas nama pembangunan, kesejahteraan masyarakat harus menjadi 
 window.WA_DIVISI = ["General Coordinator", "Administrative & Digital Operations", "Financial Operations Officer", "Strategic Program Officer", "Strategic Research Officer", "Forestry & Conservation Hub", "Ecology & Climate Hub", "Environmental Law & Policy Hub", "Sustainable Agriculture Hub"];
 
 window.WA_CONTOH = {
-  tim: [1, 2, 3, 4].map(n => ({ id: "t" + n, nama: "Nama anggota " + n, jabatan: ["Koordinator", "Staf", "Staf", "Staf"][n - 1], divisi: ["General Coordinator", "Strategic Research Officer", "Administrative & Digital Operations", "Forestry & Conservation Hub"][n - 1], foto: "", linkedin: "https://www.linkedin.com/", urutan: n })),
+  tim: [1, 2, 3, 4].map(n => ({ id: "t" + n, nama: "Nama anggota " + n, jabatan: ["General Coordinator", "Strategic Research Officer", "Administrative & Digital Operations", "Forestry & Conservation Hub"][n - 1], foto: "", linkedin: "https://www.linkedin.com/", urutan: n })),
   proyek: [
     { id: "p1", nama: "Aksi penghijauan pesisir (contoh)", deskripsi: "Penanaman 1.000 bibit mangrove di Desa Mandrajaya.", status: "berjalan", penanggung: "Nama anggota 4", mulai: "2026-12-01", tenggat: "2027-03-31" },
     { id: "p2", nama: "Konten mingguan Kabar Hutan (contoh)", deskripsi: "Rangkuman berita hutan tiap pekan untuk Instagram dan situs.", status: "berjalan", penanggung: "Nama anggota 3", mulai: "2026-12-07", tenggat: "2027-01-31" },

@@ -34,7 +34,7 @@
   isi("#daftar-kegiatan", () => WA.data.daftar("kegiatan", { saring: { terbit: true }, urut: "urutan", batas: 2 }), r => r.map(WA.kartuGiat).join(""), "Belum ada kegiatan yang diumumkan.");
   isi("#daftar-artikel", tulisan("artikel", 3), r => r.map((t, i) => WA.kartuArtikel(t, r.length > 2 ? (i ? "samping" : "utama") : "")).join(""), "Artikel pertama sedang disiapkan.");
   isi("#daftar-kajian", tulisan("kajian", 4), r => r.map(WA.barisKajian).join(""), "Kajian pertama sedang disiapkan.");
-  isi("#daftar-tim", () => WA.data.daftar("tim", { urut: "urutan" }), r => r.map(o => `<div class="orang" data-kartu><div class="bingkai">${WA.gambar(o.foto, "Foto " + o.nama) || WA.logo}</div><h3>${WA.esc(o.nama)}</h3>${o.jabatan ? `<p class="jabatan">${WA.esc(o.jabatan)}</p>` : ""}${o.divisi ? `<p>${WA.esc(o.divisi)}</p>` : ""}${WA.url(o.linkedin) ? `<a class="linkedin" href="${WA.url(o.linkedin)}" target="_blank" rel="noopener" aria-label="Profil LinkedIn ${WA.esc(o.nama)}">LinkedIn</a>` : ""}</div>`).join(""), "Daftar tim sedang disusun.");
+  isi("#daftar-tim", () => WA.data.daftar("tim", { urut: "urutan" }), r => r.map(o => `<div class="orang" data-kartu><div class="bingkai">${WA.gambar(o.foto, "Foto " + o.nama) || WA.logo}</div><h3>${WA.esc(o.nama)}</h3>${o.jabatan ? `<p>${WA.esc(o.jabatan)}</p>` : ""}${WA.url(o.linkedin) ? `<a class="linkedin" href="${WA.url(o.linkedin)}" target="_blank" rel="noopener" aria-label="Profil LinkedIn ${WA.esc(o.nama)}">LinkedIn</a>` : ""}</div>`).join(""), "Daftar tim sedang disusun.");
 
   const f = $("#borang-kontak"), kabar = $("#kabar-kontak");
   f.addEventListener("submit", async e => {
