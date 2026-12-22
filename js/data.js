@@ -31,6 +31,7 @@
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Database tidak bisa dihubungi. Periksa internet, atau buka Supabase untuk memastikan proyek tidak dijeda.";
     if (/row-level security|permission denied/i.test(m)) return "Akunmu tidak punya izin untuk tindakan ini.";
     if (/duplicate key.*slug/i.test(m)) return "Alamat tulisan (slug) sudah dipakai. Ubah judul atau slug-nya.";
+    if (/email rate limit/i.test(m)) return "Batas pengiriman email Supabase sudah habis untuk saat ini, jadi email konfirmasi tidak bisa dikirim. Coba lagi sekitar 1 jam lagi. Admin bisa mengatasinya dengan memasang Gmail SMTP di Supabase (lihat PANDUAN.md).";
     if (/rate limit/i.test(m)) return "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
     return m;
   };
