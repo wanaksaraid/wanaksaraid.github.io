@@ -21,19 +21,20 @@
     "nav.artikel": ["Artikel", "Articles"],
     "nav.kajian": ["Kajian & Policy Brief", "Policy Studies"],
     "nav.galeri": ["Galeri", "Gallery"],
-    "nav.mitra": ["Mitra", "Partners"],
+    "nav.mitra": ["Mitra Kolaborasi", "Partners"],
     "nav.tim": ["Tim Kami", "Our Team"],
+    "nav.profil": ["Profil Wana Aksara", "Who We Are"],
     "nav.kontak": ["Hubungi Kami", "Contact Us"],
     "nav.masuk": ["Masuk", "Sign in"],
     "nav.dasbor": ["Dashboard", "Dashboard"],
     "nav.menu": ["Menu", "Menu"],
     "nav.beranda": ["Wana Aksara Indonesia, beranda", "Wana Aksara Indonesia, home"],
     "bahasa.pilih": ["Pilih bahasa", "Choose language"],
-    "kaki.slogan": ["Menjaga hutan<br>dengan membaca.", "Protecting forests<br>through reading."],
+    "kaki.slogan": ["Lestarikan Hutan<br>Lewat Pengetahuan", "Preserve Forests<br>Through Knowledge"],
     "kaki.utama": ["Kaki halaman", "Footer"],
 
     // Beranda
-    "judul.beranda": ["Wana Aksara Indonesia | Literasi dan advokasi kehutanan", "Wana Aksara Indonesia | Forest literacy and advocacy"],
+    "judul.beranda": ["Wanaksara.id | #UntukBumi", "Wanaksara.id | #UntukBumi"],
     "desk.beranda": ["Komunitas literasi dan advokasi yang menjembatani ilmu kehutanan, praktik industri, dan regulasi hukum untuk hutan Indonesia.", "A literacy and advocacy community bridging forest science, industry practice, and legal regulation for Indonesia's forests."],
     "hero.alt": ["Ilustrasi pohon rindang di depan matahari", "Illustration of a leafy tree in front of the sun"],
     "hero.judul": ["Menyelaraskan ilmu, industri, dan hukum untuk hutan Indonesia", "Aligning science, industry, and law for Indonesia's forests"],
@@ -184,6 +185,23 @@
     "sdg.15": ["", "Life on Land"],
     "sdg.16": ["", "Peace, Justice and Strong Institutions"],
     "sdg.17": ["", "Partnerships for the Goals"],
+    "tentang.selengkapnya": ["Kenali kami lebih jauh", "Learn more about us"],
+    "judul.tentang": ["Tentang Kami | Wana Aksara Indonesia", "About Us | Wana Aksara Indonesia"],
+    "ttg.judul": ["Tentang Wana Aksara", "About Wana Aksara"],
+    "ttg.nama_judul": ["Hutan yang dibaca, dituliskan, dan diperjuangkan", "Forests that are read, written about, and stood up for"],
+    "ttg.nama_1": ["", "<b>Wana</b> means forest. <b>Aksara</b> means letters, writing, and knowledge. Together the name sums up how we work: understanding forests through science, writing about them in language anyone can follow, and using that knowledge to push for better decisions."],
+    "ttg.nama_2": ["", "We were founded on 10 April 2026 in the classrooms of the Faculty of Forestry and Environment, IPB University. We started from a concern that forestry research, industry practice, and the law too often move separately, so we built a space to bring the three together."],
+    "ttg.visi": ["Visi", "Vision"], "ttg.misi": ["Misi", "Mission"],
+    "ttg.visi_isi": ["", "To be a literacy and advocacy community that bridges forest science, industry practice, and legal regulation for the sustainable and just management of Indonesia's forests."],
+    "ttg.misi_1": ["", "Develop integrated literacy in forestry and environmental law."],
+    "ttg.misi_2": ["", "Translate scientific findings into policy recommendations for managing Indonesia's forests."],
+    "ttg.misi_3": ["", "Advocate on strategic forestry issues with data and literacy."],
+    "ttg.misi_4": ["", "Build a cross-disciplinary space for collaboration between academics, practitioners, and regulators in Indonesia."],
+    "ttg.kerja_teks": ["", "Six principles behind every article, study, and activity we do."],
+    "ttg.struktur": ["Cara kami berorganisasi", "How we are organised"],
+    "ttg.struktur_teks": ["", "Nine divisions work together: one coordinator, two operations divisions, two strategy divisions, and four issue hubs where our research takes shape."],
+    "ttg.g_koordinasi": ["Koordinasi", "Coordination"], "ttg.g_operasional": ["Operasional", "Operations"],
+    "ttg.g_strategis": ["Strategi", "Strategy"], "ttg.g_hub": ["Hub isu", "Issue hubs"],
     "404.judul": ["Halaman tidak ditemukan", "Page not found"]
   };
   const i = WA.bahasa === "en" ? 1 : 0;
@@ -193,7 +211,7 @@
     return s;
   };
   WA.tx = (o, f) => (!o ? "" : WA.bahasa === "en" && String(o[f + "_en"] || "").trim() ? o[f + "_en"] : o[f] ?? "");
-  WA.gantiBahasa = l => { try { localStorage.setItem("wa-bahasa", l); } catch (e) {} const u = new URL(location.href); u.searchParams.delete("lang"); location.replace(u.href); };
+  WA.gantiBahasa = l => { try { localStorage.setItem("wa-bahasa", l); } catch (e) {} const u = new URL(location.href); u.searchParams.delete("lang"); if (u.href === location.href) location.reload(); else location.replace(u.href); };
 
   // Terapkan ke teks statis bila bahasa Inggris dipilih (teks Indonesia sudah tertulis di HTML)
   const terap = () => {

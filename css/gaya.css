@@ -488,3 +488,30 @@ html.terkunci{overflow:hidden}
 .mitra-dialog small{color:var(--redup);font-weight:700}.mitra-dialog h3{font-size:1.5rem}.mitra-dialog p{color:var(--redup);margin:4px 0 12px}
 @media (max-width:620px){.mitra-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mitra-kartu{aspect-ratio:1}.mitra-muka img{max-height:52px}.mitra-inisial{width:56px;height:56px;font-size:1.1rem}}
 .hanya-id{max-width:70ch;margin:32px auto 0;padding:14px 18px;border-radius:12px;background:var(--embun);font-size:.9375rem}
+
+/* ---------- Halaman Tentang Kami ---------- */
+.tentang-buka{padding:clamp(140px,17vw,210px) 0 clamp(56px,7vw,104px)}
+.tentang-buka h1{font-size:clamp(2.8rem,7vw,6rem);letter-spacing:-.05em;line-height:.98;margin-bottom:clamp(36px,5vw,64px)}
+.nama-kami .wadah{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px clamp(40px,7vw,110px);align-items:center}
+.nama-susun{display:grid;line-height:.86;font-weight:800;letter-spacing:-.06em;font-size:clamp(4rem,11vw,9.5rem)}
+.kata-wana{color:var(--rimba)}
+.kata-plus{font-size:.42em;color:var(--jingga);letter-spacing:0;line-height:1.1;padding-left:.12em}
+.kata-aksara{color:var(--tanah);background:linear-gradient(var(--stabilo),var(--stabilo)) 0 72%/100% 34% no-repeat;justify-self:start;padding-right:.05em}
+.nama-teks h2{font-size:clamp(1.8rem,3.2vw,2.8rem);margin-bottom:24px}
+.nama-teks p{font-size:1.125rem;line-height:1.7;color:#5C4035;max-width:58ch}.nama-teks p+p{margin-top:16px}
+.nama-teks b{color:var(--tanah)}
+.visi-misi .wadah{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px clamp(40px,7vw,110px)}
+.label-kecil{display:inline-block;font-weight:700;font-size:.9375rem;color:var(--rimba);background:var(--stabilo);padding:4px 12px;border-radius:999px;margin-bottom:22px}
+.visi p{font-size:clamp(1.5rem,2.7vw,2.25rem);font-weight:700;line-height:1.3;letter-spacing:-.025em}
+.misi-daftar ol{list-style:none;counter-reset:m;margin:0;padding:0;display:grid;gap:22px}
+.misi-daftar li{counter-increment:m;display:grid;grid-template-columns:44px 1fr;gap:14px;font-size:1.125rem;line-height:1.55;color:#DDEBE3;padding-bottom:22px;border-bottom:1px solid #2B6A52}
+.misi-daftar li:last-child{border-bottom:0;padding-bottom:0}
+.misi-daftar li::before{content:counter(m);width:36px;height:36px;border-radius:50%;border:1.5px solid var(--stabilo);color:var(--stabilo);display:grid;place-items:center;font-weight:800;font-size:.9375rem}
+.struktur-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+.struktur-kolom{background:#fff;border-radius:20px;padding:24px 22px}
+.struktur-kolom h3{font-size:1.125rem;margin-bottom:16px;padding-bottom:14px;border-bottom:2px solid var(--stabilo);display:inline-block}
+.struktur-kolom ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.struktur-kolom li{font-weight:600;line-height:1.35;padding-left:16px;position:relative}
+.struktur-kolom li::before{content:"";position:absolute;left:0;top:.5em;width:7px;height:7px;border-radius:50%;background:var(--jingga)}
+@media (max-width:960px){.nama-kami .wadah,.visi-misi .wadah{grid-template-columns:minmax(0,1fr)}.struktur-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.struktur-grid{grid-template-columns:1fr}.nama-susun{font-size:clamp(3.6rem,20vw,5rem)}}

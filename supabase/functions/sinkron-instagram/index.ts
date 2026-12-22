@@ -9,7 +9,11 @@
 // Pasang lewat Supabase > Edge Functions > Deploy a new function > Via Editor, beri nama sinkron-instagram,
 // tempel seluruh isi berkas ini, lalu Deploy. Matikan "Verify JWT" untuk fungsi ini.
 // Rahasia di Edge Functions > Secrets:
-//   IG_TOKEN   token akses Instagram (long-lived) dari Meta for Developers. Diperpanjang otomatis tiap 7 hari.
+//   IG_TOKEN     token akses dari Meta for Developers (App Dashboard > Generate access tokens).
+//   IG_USER_ID   (opsional) ID akun Instagram, hanya bila fungsi gagal menemukannya sendiri.
+// Dua jenis token didukung:
+//   - token "Instagram login" (diawali IG...): memakai graph.instagram.com dan diperpanjang otomatis tiap 7 hari
+//   - token "Unified login" / Facebook (diawali EA...): memakai graph.facebook.com
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -20,7 +24,9 @@ const CORS = {
 };
 const balas = (status: number, isi: unknown) =>
   new Response(JSON.stringify(isi), { status, headers: { ...CORS, "Content-Type": "application/json" } });
-const JEDA = 30 * 60 * 1000, SIMPAN = 24, API = "https://graph.instagram.com";
+const JEDA = 30 * 60 * 1000, SIMPAN = 24, API = "https://graph.instagram.com", FB = "https://graph.facebook.com";
+const FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
+const ambilJson = async (u: string) => { const r = await fetch(u); const j = await r.json().catch(() => ({})); return { ok: r.ok && !j.error, j }; };
 
 // Kunci proyek: memakai nama lama bila ada, atau kunci baru (publishable/secret) bila proyek sudah beralih
 const kunci = (lama: string, baru: string) => {
@@ -66,16 +72,39 @@ Deno.serve(async (req) => {
     // Perpanjang token tiap 7 hari (token Instagram berlaku 60 hari)
     const gantiBaru = !!dariSecret && asal?.nilai !== dariSecret;
     const umur = simpanan && !gantiBaru ? Date.now() - Date.parse(simpanan.diubah) : 0;
-    if (umur > 7 * 864e5) {
+    const jalurIG = token.startsWith("IG");
+    if (jalurIG && umur > 7 * 864e5) {
       const r = await fetch(`${API}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`);
       const j = await r.json().catch(() => ({}));
       if (j.access_token) { token = j.access_token; await tulis("ig_token", token); }
       else console.warn("Token tidak bisa diperpanjang:", JSON.stringify(j));
     }
 
-    const r = await fetch(`${API}/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=12&access_token=${encodeURIComponent(token)}`);
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.error) return balas(502, { pesan: "Instagram menolak permintaan: " + (j.error?.message || r.status) + ". Periksa IG_TOKEN (PANDUAN.md bagian Instagram)." });
+    const t = encodeURIComponent(token);
+    let hasil = jalurIG ? await ambilJson(`${API}/me/media?fields=${FIELDS}&limit=12&access_token=${t}`) : { ok: false, j: {} as any };
+    if (!hasil.ok) {
+      // Token Unified login / Facebook: cari ID akun Instagram, lalu ambil unggahannya lewat graph.facebook.com
+      let uid = Deno.env.get("IG_USER_ID") || (await baca("ig_user_id"))?.nilai || "";
+      if (!uid) {
+        const a = await ambilJson(`${FB}/me/assigned_instagram_accounts?fields=id,username&access_token=${t}`);
+        uid = a.ok ? a.j.data?.[0]?.id || "" : "";
+      }
+      if (!uid) {
+        const a = await ambilJson(`${FB}/me/accounts?fields=instagram_business_account{id,username}&access_token=${t}`);
+        uid = a.ok ? (a.j.data || []).map((x: any) => x.instagram_business_account?.id).find(Boolean) || "" : "";
+      }
+      if (!uid) {
+        const a = await ambilJson(`${FB}/me?fields=id,username&access_token=${t}`);
+        if (a.ok && a.j.username) uid = a.j.id;
+      }
+      if (uid) {
+        hasil = await ambilJson(`${FB}/${uid}/media?fields=${FIELDS}&limit=12&access_token=${t}`);
+        if (hasil.ok) await tulis("ig_user_id", uid);
+      }
+      if (!hasil.ok && jalurIG) hasil = await ambilJson(`${API}/me/media?fields=${FIELDS}&limit=12&access_token=${t}`);
+    }
+    const j = hasil.j;
+    if (!hasil.ok) return balas(502, { pesan: "Instagram menolak permintaan: " + (j.error?.message || "akun Instagram tidak ditemukan dari token ini") + ". Periksa IG_TOKEN (PANDUAN.md bagian Instagram)." });
 
     const lama = (await db.from("instagram").select("id,gambar")).data ?? [];
     const sudah = new Map(lama.map((x) => [x.id, x.gambar]));

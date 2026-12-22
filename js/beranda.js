@@ -34,7 +34,6 @@
   isi("#daftar-kegiatan", () => WA.data.daftar("kegiatan", { saring: { terbit: true }, urut: "urutan", batas: 2 }), r => r.map(WA.kartuGiat).join(""), T("giat.kosong"));
   isi("#daftar-artikel", tulisan("artikel", 3), r => r.map((t, i) => WA.kartuArtikel(t, r.length > 2 ? (i ? "samping" : "utama") : "")).join(""), T("artikel.kosong"));
   isi("#daftar-kajian", tulisan("kajian", 4), r => r.map(WA.barisKajian).join(""), T("kajian.kosong"));
-  isi("#daftar-tim", () => WA.data.daftar("tim", { urut: "urutan" }), r => r.map(o => `<div class="orang" data-kartu><div class="bingkai">${WA.gambar(o.foto, T("umum.foto", { n: o.nama })) || WA.logo}</div><h3>${WA.esc(o.nama)}</h3>${o.jabatan ? `<p>${WA.esc(o.jabatan)}</p>` : ""}${WA.url(o.linkedin) ? `<a class="linkedin" href="${WA.url(o.linkedin)}" target="_blank" rel="noopener" aria-label="${WA.esc(T("umum.linkedin", { n: o.nama }))}">LinkedIn</a>` : ""}</div>`).join(""), T("tim.kosong"));
 
   const f = $("#borang-kontak"), kabar = $("#kabar-kontak");
   f.addEventListener("submit", async e => {

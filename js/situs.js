@@ -6,12 +6,13 @@
   const T = WA.t || (k => k);
   // Menu utama. Item dengan "sub" tampil sebagai menu turun.
   const MENU = [
-    ["./#tentang", "nav.tentang", "tentang"], ["./#proyek", "nav.program", "proyek"], ["kegiatan", "nav.kegiatan", "kegiatan"],
+    [null, "nav.tentang", "tentang", [["tentang", "nav.profil", "tentang"], ["tentang#tim", "nav.tim", ""], ["tentang#mitra", "nav.mitra", ""]]],
+    ["./#proyek", "nav.program", "proyek"], ["kegiatan", "nav.kegiatan", "kegiatan"],
     [null, "nav.publikasi", "publikasi", [["artikel", "nav.artikel", "artikel"], ["kajian", "nav.kajian", "kajian"]]],
-    ["galeri", "nav.galeri", "galeri"], ["./#mitra", "nav.mitra", "mitra"], ["./#kontak", "nav.kontak", "kontak"]
+    ["galeri", "nav.galeri", "galeri"], ["./#kontak", "nav.kontak", "kontak"]
   ];
-  const KAKI = [["./#tentang", "nav.tentang"], ["./#proyek", "nav.program"], ["kegiatan", "nav.kegiatan"], ["artikel", "nav.artikel"], ["kajian", "nav.kajian"], ["galeri", "nav.galeri"], ["./#mitra", "nav.mitra"], ["./#tim", "nav.tim"], ["./#kontak", "nav.kontak"]];
-  const tautan = h => (halaman === "beranda" ? h.replace("./#", "#") : h);
+  const KAKI = [["tentang", "nav.profil"], ["tentang#tim", "nav.tim"], ["tentang#mitra", "nav.mitra"], ["./#proyek", "nav.program"], ["kegiatan", "nav.kegiatan"], ["artikel", "nav.artikel"], ["kajian", "nav.kajian"], ["galeri", "nav.galeri"], ["./#kontak", "nav.kontak"]];
+  const tautan = h => (halaman === "beranda" ? h.replace("./#", "#") : halaman === "tentang" ? h.replace(/^tentang#/, "#") : h);
   const kini = k => (k === halaman ? ' aria-current="page"' : "");
   const pilihBahasa = `<div class="bahasa" role="group" aria-label="${T("bahasa.pilih")}">${[["id", "ID", "Bahasa Indonesia"], ["en", "EN", "English"]].map(([k, n, l]) => `<button type="button" data-bahasa="${k}" aria-pressed="${(WA.bahasa || "id") === k}" aria-label="${l}" lang="${k}">${n}</button>`).join("")}</div>`;
 
@@ -21,7 +22,7 @@
     <button class="buka" aria-expanded="false" aria-controls="menu" aria-label="${T("nav.menu")}"><i></i><i></i></button>
     <nav class="menu" id="menu" aria-label="Utama">
       ${MENU.map(([h, n, k, sub]) => sub
-        ? `<div class="sub${sub.some(x => x[2] === halaman) ? " aktif" : ""}"><button type="button" class="sub-buka" aria-expanded="false">${T(n)}<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="sub-isi">${sub.map(([h2, n2, k2]) => `<a href="${tautan(h2)}"${kini(k2)}>${T(n2)}</a>`).join("")}</div></div>`
+        ? `<div class="sub${sub.some(x => x[2] && x[2] === halaman) ? " aktif" : ""}"><button type="button" class="sub-buka" aria-expanded="false">${T(n)}<svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="sub-isi">${sub.map(([h2, n2, k2]) => `<a href="${tautan(h2)}"${k2 ? kini(k2) : ""}>${T(n2)}</a>`).join("")}</div></div>`
         : `<a href="${tautan(h)}"${kini(k)}>${T(n)}</a>`).join("")}
       ${pilihBahasa}
       <a class="masuk" href="masuk">${T("nav.masuk")}</a>

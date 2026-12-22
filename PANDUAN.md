@@ -87,21 +87,34 @@ Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untu
 
 ## 8. Instagram otomatis di beranda
 
-Bagian "Dari Instagram kami" menampilkan 8 unggahan terbaru @wanaksara.id. Fungsi `sinkron-instagram` di Supabase mengambil unggahan baru (paling sering tiap 30 menit), menyalin gambarnya ke Storage, lalu beranda menampilkannya. Instagram mewajibkan token resmi, jadi ada pemasangan sekali di awal:
+Bagian "Dari Instagram kami" menampilkan 8 unggahan terbaru @wanaksara.id. Fungsi `sinkron-instagram` mengambil unggahan baru paling sering tiap 30 menit, menyalin gambarnya ke Storage, lalu beranda menampilkannya. Semua langkah di bawah gratis.
 
-1. **Jadikan akun profesional.** Di aplikasi Instagram akun @wanaksara.id: Pengaturan > Jenis akun dan alat > Beralih ke akun profesional (pilih Kreator atau Bisnis). Gratis.
-2. **Buat aplikasi Meta.** Buka developers.facebook.com, masuk, lalu My Apps > Create App. Pilih kegunaan yang berhubungan dengan Instagram API (biasanya tertulis "Manage messaging & content on Instagram").
-3. **Buat token.** Di dashboard aplikasi: Instagram > **API setup with Instagram login** > bagian **Generate access tokens** > **Add account**, masuk dengan @wanaksara.id, lalu klik **Generate token**. Salin token panjang yang muncul. Kalau diminta menerima undangan tester, terima di Instagram: Pengaturan > Izin situs web > Aplikasi dan situs web > Undangan tester.
-4. **Simpan token.** Supabase > Edge Functions > Secrets > tambahkan `IG_TOKEN` = token tadi. Jangan taruh token di GitHub atau chat.
-5. **Pasang fungsinya.** Edge Functions > Deploy a new function > Via Editor, nama `sinkron-instagram`, tempel isi `supabase/functions/sinkron-instagram/index.ts`, Deploy. Lalu buka fungsinya > Details, **matikan Verify JWT** (beranda memanggilnya tanpa login).
-6. **Coba.** Dashboard > Instagram > **Sinkronkan sekarang**.
+A. Siapkan akun
+1. Instagram @wanaksara.id: Pengaturan > Jenis akun dan alat > Beralih ke akun profesional (Kreator atau Bisnis).
+2. Buka business.facebook.com dengan akun Facebook salah satu pengurus, buat **portofolio bisnis** (nama: Wana Aksara Indonesia), lalu di Pengaturan > Akun > Akun Instagram, tambahkan @wanaksara.id.
 
-Token berlaku 60 hari dan diperpanjang otomatis oleh fungsi ini setiap 7 hari, selama situs dikunjungi. Kalau suatu saat token kedaluwarsa (misalnya situs tidak dikunjungi lebih dari 2 bulan), ulangi langkah 3 dan 4. Tampilan menu Meta bisa berubah; kalau namanya berbeda, cari bagian pembuatan access token untuk Instagram API with Instagram Login.
+B. Buat aplikasi
+3. Buka developers.facebook.com > **Get Started** / Mulai, daftar sebagai developer (verifikasi email atau nomor HP).
+4. **My Apps > Create App**. Nama aplikasi bebas (misalnya Wana Aksara Web), isi email kontak.
+5. Pilih use case **Manage messaging & content on Instagram** (Kelola pesan dan konten di Instagram). Kalau diminta, hubungkan ke portofolio bisnis tadi. Selesaikan sampai aplikasi jadi.
+
+C. Buat token
+6. Di dashboard aplikasi: **Use cases > Manage messaging & content on Instagram > Customize**, lalu buka tab **API setup** yang tersedia (with Unified login atau with Instagram login).
+7. Di bagian **Generate access tokens**, klik **Add account** dan undang @wanaksara.id sebagai Instagram Tester.
+8. Terima undangannya di instagram.com (lewat browser): Pengaturan > Izin situs web > Aplikasi dan situs web > **Undangan tester** > Terima.
+9. Kembali ke dashboard Meta, klik **Generate token**, masuk dengan @wanaksara.id, lalu **salin tokennya** (hanya tampil sekali).
+
+D. Sambungkan ke situs
+10. Supabase > Edge Functions > **Secrets** > tambah `IG_TOKEN` = token tadi.
+11. Edge Functions > Deploy a new function > Via Editor, nama `sinkron-instagram`, tempel isi `supabase/functions/sinkron-instagram/index.ts`, Deploy. Buka fungsinya > Details, **matikan Verify JWT**, simpan.
+12. Dashboard situs > Instagram > **Sinkronkan sekarang**.
+
+Aplikasi cukup dibiarkan dalam mode Development karena hanya membaca akun sendiri yang sudah menjadi tester. Token dari Instagram login diperpanjang otomatis; token Unified login memakai masa berlaku yang ditampilkan Meta saat membuat token. Kalau suatu saat muncul pesan token kedaluwarsa, ulangi langkah 9 dan 10. Kalau fungsi tidak bisa menemukan akun Instagram, tambahkan Secret `IG_USER_ID` berisi ID akun Instagram yang tampil di dashboard Meta.
 
 ## 9. Galeri, mitra, dan dua bahasa
 
 - **Galeri**: dashboard > Galeri > **Unggah banyak foto**. Foto diperkecil otomatis. Sembilan foto teratas (urutan terkecil) tampil di beranda; semua foto ada di halaman Galeri.
-- **Mitra**: dashboard > Mitra > Tambah mitra. Isi nama, logo (PNG transparan paling bagus), kategori, situs web, dan bentuk kolaborasi. Kategori otomatis menjadi tombol saring di beranda.
+- **Mitra**: tampil di halaman Tentang Kami. Kelola lewat dashboard > Mitra > Tambah mitra. Isi nama, logo (PNG transparan paling bagus), kategori, situs web, dan bentuk kolaborasi. Kategori otomatis menjadi tombol saring di beranda.
 - **Dua bahasa**: pengunjung memilih ID atau EN di menu atas. Teks situs sudah diterjemahkan. Untuk isi dari database (artikel, kajian, kegiatan, proyek, galeri, mitra), isi kolom "(English)" di form dashboard. Kalau kosong, versi Indonesia yang tampil, dan halaman artikel memberi catatan bahwa tulisan belum tersedia dalam bahasa Inggris. Dashboard dan halaman Masuk tetap berbahasa Indonesia.
 
 ## Peran dan hak akses
