@@ -99,6 +99,8 @@
       { k: "lokasi", n: "Nama lokasi", bantu: "Misalnya Desa Mandrajaya, Kabupaten Sukabumi" }, { k: "koordinat", n: "Titik GPS", jenis: "peta" },
       { pasang: [{ k: "mulai", n: "Tanggal mulai", jenis: "date" }, { k: "tenggat", n: "Tanggal selesai", jenis: "date" }] },
       { pasang: [{ k: "penanggung", n: "Penanggung jawab" }, { k: "status", n: "Status", pilihan: ["rencana", "berjalan", "tertunda", "selesai"] }] },
+      { pasang: [{ k: "pohon", n: "Jumlah pohon ditanam", jenis: "number", bantu: "Perbarui setiap kali ada penanaman. Isi 0 kalau bukan proyek tanam." }, { k: "luas", n: "Luas area (hektare)", jenis: "number", langkah: "0.01", bantu: "Boleh dikosongkan" }] },
+      { k: "publik", n: "Tampil di halaman depan situs", bool: 1, bawaan: true, pilihan: [["ya", "Ya, tampilkan di peta dan statistik"], ["tidak", "Tidak, hanya di dashboard"]] },
       { k: "sdgs", n: "Poin SDGs", jenis: "sdgs" },
       { k: "warna", n: "Warna proyek di kalender", pilihan: [["", "Otomatis"], ...PALET.map(([w, n]) => [w, n])] },
       { k: "program", n: "Program kegiatan", jenis: "panjang", baris: 6, bantu: "Tulis satu kegiatan per baris, misalnya Survei lokasi, lalu Pembibitan, lalu Penanaman." }
@@ -107,7 +109,7 @@
   const isian = (f, b) => {
     if (f.pasang) return `<div class="dua-isian">${f.pasang.map(x => isian(x, b)).join("")}</div>`;
     if ((f.admin && !admin) || (f.hanya && f.hanya !== b.jenis)) return "";
-    const v = f.bool ? (b[f.k] ? "ya" : "tidak") : b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
+    const v = f.bool ? ((b[f.k] ?? f.bawaan) ? "ya" : "tidak") : b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
     if (f.jenis === "panjang") return `<label class="isian">${f.n}<textarea ${a} rows="${f.baris || 3}">${esc(v)}</textarea>${bantu}</label>`;
     if (f.jenis === "sdgs") return `<fieldset class="isian sdg-pilih"><legend>${f.n}</legend>${SDG.map(([n, nm, w]) => `<label style="--w:${w}"><input type="checkbox" name="sdgs" value="${n}"${(b.sdgs || []).includes(n) ? " checked" : ""}><span class="sdg-no">${n}</span>${esc(nm)}</label>`).join("")}</fieldset>`;
     if (f.jenis === "peta") return `<div class="isian"><span>${f.n}</span><div class="peta peta-pilih"></div><input name="koordinat" value="${b.lat != null ? `${b.lat}, ${b.lng}` : ""}" placeholder="-6.5571, 106.7317" inputmode="decimal" aria-label="Koordinat lintang, bujur"><small>Klik peta untuk menaruh titik, atau tempel koordinat dari Google Maps (klik kanan pada lokasi, lalu klik angkanya).</small></div>`;
@@ -117,7 +119,7 @@
     if (f.jenis === "naskah") return `<div class="isian"><span>${f.n}</span><div class="penyunting"><div class="alat">
       ${[["## ", "Judul bagian"], ["**", "Tebal"], ["*", "Miring"], ["- ", "Daftar"], ["> ", "Kutipan"], ["tautan", "Tautan"], ["gambar", "Gambar"]].map(([t, n]) => `<button type="button" data-alat="${t}">${n}</button>`).join("")}<input type="file" accept="image/*" hidden></div>
       <div class="belah"><textarea ${a} aria-label="Isi tulisan" placeholder="Mulai menulis di sini. Pratinjau muncul di sebelahnya.">${esc(v)}</textarea><div class="pratinjau"><div class="prosa"></div></div></div></div></div>`;
-    return `<label class="isian">${f.n}<input type="${f.jenis || "text"}" ${a} value="${esc(v)}">${bantu}</label>`;
+    return `<label class="isian">${f.n}<input type="${f.jenis || "text"}" ${a}${f.jenis === "number" ? ` min="0" step="${f.langkah || 1}"` : ""} value="${esc(v)}">${bantu}</label>`;
   };
 
   function borang(tabel, b, judul, selesai, khusus) {
@@ -192,6 +194,7 @@
       if ("urutan" in isi) isi.urutan = parseInt(isi.urutan) || 0;
       if (isi.linkedin) { isi.linkedin = isi.linkedin.trim(); if (!/^https?:\/\//i.test(isi.linkedin)) isi.linkedin = "https://" + isi.linkedin; if (!/^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(isi.linkedin)) return sapa("Tautan LinkedIn harus diawali https://www.linkedin.com/", true); }
       if (tabel === "kegiatan") isi.terbit = isi.terbit === "ya";
+      if (tabel === "proyek") { isi.pohon = Math.max(0, parseInt(isi.pohon) || 0); isi.luas = String(isi.luas ?? "").trim() === "" ? null : Math.max(0, parseFloat(String(isi.luas).replace(",", ".")) || 0); }
       if (isi.mulai && (isi.tenggat || isi.selesai) && (isi.tenggat || isi.selesai) < isi.mulai) return sapa("Tanggal akhir lebih awal dari tanggal mulai.", true);
       if (tabel === "tulisan") { isi.slug = WA.slug(isi.slug || isi.judul) || "tulisan-" + Date.now(); isi.jenis = b.jenis; if (!admin && isi.status === "terbit") isi.status = "draf"; if (!admin && isi.status === "ditolak") isi.status = "draf"; if (isi.status !== "draf" && !isi.isi.trim() && !isi.berkas) return sapa(b.jenis === "kajian" ? "Isi kajian masih kosong. Tulis isinya atau unggah berkas PDF." : "Isi tulisan masih kosong.", true); }
       if (tabel === "agenda") {

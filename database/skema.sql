@@ -214,6 +214,15 @@ alter table public.tulisan drop constraint if exists tulisan_status_check;
 alter table public.tulisan add constraint tulisan_status_check check (status in ('draf','diajukan','ditolak','terbit'));
 
 alter table public.proyek add column if not exists warna text not null default '';
+-- Capaian yang ditampilkan di halaman depan
+alter table public.proyek add column if not exists pohon int not null default 0;
+alter table public.proyek add column if not exists luas numeric(12,2);
+alter table public.proyek add column if not exists publik boolean not null default true;
+do $c$ begin
+  if not exists (select 1 from pg_constraint where conname = 'proyek_capaian_check') then
+    alter table public.proyek add constraint proyek_capaian_check check (pohon >= 0 and (luas is null or luas >= 0));
+  end if;
+end $c$;
 
 create table if not exists public.agenda (
   id uuid primary key default gen_random_uuid(),
@@ -349,6 +358,17 @@ for each row execute function public.jaga_profil();
 create or replace function public.email_untuk_masuk(nama_pengguna text) returns text
 language sql stable security definer set search_path = '' as
 $$ select email from public.profil where username = lower(trim(nama_pengguna)) limit 1 $$;
+
+-- Proyek untuk halaman depan: hanya kolom yang aman dilihat publik, plus jumlah relawan yang mendaftar
+create or replace function public.proyek_publik() returns table (
+  id uuid, nama text, deskripsi text, status text, lokasi text, lat double precision, lng double precision,
+  sdgs int[], mulai date, tenggat date, warna text, pohon int, luas numeric, relawan int)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.nama, left(p.deskripsi, 400), p.status, p.lokasi, p.lat, p.lng, p.sdgs, p.mulai, p.tenggat, p.warna,
+    p.pohon, p.luas, (select count(*) from public.pendaftaran d where d.proyek_id = p.id)::int
+  from public.proyek p where p.publik
+  order by case p.status when 'berjalan' then 0 when 'rencana' then 1 when 'tertunda' then 2 else 3 end, p.mulai desc nulls last
+$$;
 
 -- Saat masuk gagal: beri tahu sebabnya (akun tidak ada, belum konfirmasi email, atau akun Google tanpa kata sandi)
 create or replace function public.cek_masuk(nama_pengguna text) returns text
@@ -558,6 +578,8 @@ revoke execute on function public.peran_saya(), public.buat_username(text, text)
   public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text), public.hapus_akun(uuid), public.cek_masuk(text), public.konfirmasi_email(uuid) from public, anon;
 grant execute on function public.hapus_akun(uuid), public.konfirmasi_email(uuid) to authenticated;
 grant execute on function public.cek_masuk(text) to anon, authenticated;
+revoke execute on function public.proyek_publik() from public;
+grant execute on function public.proyek_publik() to anon, authenticated;
 grant execute on function public.peran_saya() to anon, authenticated;
 grant execute on function public.email_untuk_masuk(text), public.username_tersedia(text) to anon, authenticated;
 revoke execute on function public.nama_profil(uuid), public.daftar_pengurus(), public.ringkasan_tugas(),
