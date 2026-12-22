@@ -53,7 +53,7 @@
     try { await muat(); } catch (e) { petaEl.innerHTML = WA.kosong("Peta belum bisa dimuat. Periksa koneksi internetmu."); return; }
     const titik = r.filter(p => p.lat != null && p.lng != null);
     const m = L.map(petaEl, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { maxZoom: 19, subdomains: "abcd", attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>' }).addTo(m);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
     const penanda = {};
     titik.forEach(p => {
       const ikon = L.divIcon({ className: "pin-proyek", html: `<span class="pin${p.status === "berjalan" ? " hidup" : ""}" style="--w:${warna(p)}"></span>`, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
