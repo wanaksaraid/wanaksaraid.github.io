@@ -85,33 +85,7 @@ Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untu
 - **Kalender**: admin mengisi agenda (merah rapat, kuning kegiatan, warna proyek untuk agenda proyek), bisa satu hari atau rentang beberapa hari. Pengurus hanya melihat.
 - **Kajian PDF**: pengurus mengunggah kajian atau policy brief berupa PDF dan mengajukannya. Admin memilih Rilis (langsung tampil di situs) atau Tolak (dengan alasan). PDF bisa dibaca langsung di halaman kajian.
 
-## 8. Instagram otomatis di beranda
-
-Bagian "Dari Instagram kami" menampilkan 8 unggahan terbaru @wanaksara.id. Fungsi `sinkron-instagram` mengambil unggahan baru paling sering tiap 30 menit, menyalin gambarnya ke Storage, lalu beranda menampilkannya. Semua langkah di bawah gratis.
-
-A. Siapkan akun
-1. Instagram @wanaksara.id: Pengaturan > Jenis akun dan alat > Beralih ke akun profesional (Kreator atau Bisnis).
-2. Buka business.facebook.com dengan akun Facebook salah satu pengurus, buat **portofolio bisnis** (nama: Wana Aksara Indonesia), lalu di Pengaturan > Akun > Akun Instagram, tambahkan @wanaksara.id.
-
-B. Buat aplikasi
-3. Buka developers.facebook.com > **Get Started** / Mulai, daftar sebagai developer (verifikasi email atau nomor HP).
-4. **My Apps > Create App**. Nama aplikasi bebas (misalnya Wana Aksara Web), isi email kontak.
-5. Pilih use case **Manage messaging & content on Instagram** (Kelola pesan dan konten di Instagram). Kalau diminta, hubungkan ke portofolio bisnis tadi. Selesaikan sampai aplikasi jadi.
-
-C. Buat token
-6. Di dashboard aplikasi: **Use cases > Manage messaging & content on Instagram > Customize**, lalu buka tab **API setup** yang tersedia (with Unified login atau with Instagram login).
-7. Di bagian **Generate access tokens**, klik **Add account** dan undang @wanaksara.id sebagai Instagram Tester.
-8. Terima undangannya di instagram.com (lewat browser): Pengaturan > Izin situs web > Aplikasi dan situs web > **Undangan tester** > Terima.
-9. Kembali ke dashboard Meta, klik **Generate token**, masuk dengan @wanaksara.id, lalu **salin tokennya** (hanya tampil sekali).
-
-D. Sambungkan ke situs
-10. Supabase > Edge Functions > **Secrets** > tambah `IG_TOKEN` = token tadi.
-11. Edge Functions > Deploy a new function > Via Editor, nama `sinkron-instagram`, tempel isi `supabase/functions/sinkron-instagram/index.ts`, Deploy. Buka fungsinya > Details, **matikan Verify JWT**, simpan.
-12. Dashboard situs > Instagram > **Sinkronkan sekarang**.
-
-Aplikasi cukup dibiarkan dalam mode Development karena hanya membaca akun sendiri yang sudah menjadi tester. Token dari Instagram login diperpanjang otomatis; token Unified login memakai masa berlaku yang ditampilkan Meta saat membuat token. Kalau suatu saat muncul pesan token kedaluwarsa, ulangi langkah 9 dan 10. Kalau fungsi tidak bisa menemukan akun Instagram, tambahkan Secret `IG_USER_ID` berisi ID akun Instagram yang tampil di dashboard Meta.
-
-## 9. Galeri, mitra, dan dua bahasa
+## 8. Galeri, mitra, dan dua bahasa
 
 - **Galeri**: dashboard > Galeri > **Unggah banyak foto**. Foto diperkecil otomatis. Sembilan foto teratas (urutan terkecil) tampil di beranda; semua foto ada di halaman Galeri.
 - **Mitra**: tampil di halaman Tentang Kami. Kelola lewat dashboard > Mitra > Tambah mitra. Isi nama, logo (PNG transparan paling bagus), kategori, situs web, dan bentuk kolaborasi. Kategori otomatis menjadi tombol saring di beranda.

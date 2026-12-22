@@ -502,7 +502,7 @@
   });
   const pilihUrut = (nilai, label) => `<label class="urut">Urutkan<select data-urut aria-label="Urutkan ${label}">${[["masuk-turun", "Diajukan terbaru"], ["masuk-naik", "Diajukan terlama"], ["tenggat-naik", `${label} terdekat`], ["tenggat-turun", `${label} terjauh`]].map(([k, n]) => `<option value="${k}"${k === nilai ? " selected" : ""}>${n}</option>`).join("")}</select></label>`;
   /* ---------- Kerangka ---------- */
-  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["instagram", "Instagram"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
+  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
     <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <button class="akunku" id="akunku" aria-label="Buka profil akunku"></button></aside>
@@ -771,19 +771,6 @@
           };
         });
       }];
-    },
-    async instagram() {
-      const r = await data.daftar("instagram", { urut: "waktu", turun: true });
-      const akhir = r.reduce((a, x) => (x.disimpan > a ? x.disimpan : a), "");
-      return [atas("Instagram", "Unggahan terbaru @wanaksara.id tampil otomatis di beranda. Situs memeriksa unggahan baru paling sering tiap 30 menit.", '<button class="tombol" id="sinkron">Sinkronkan sekarang</button>') +
-        `<div class="panel"><p>${r.length ? `<b>${r.length} unggahan</b> tersimpan. Terakhir diperbarui ${akhir ? new Date(akhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-"}.` : "Belum ada unggahan tersimpan."} Pengaturan token ada di PANDUAN.md bagian Instagram.</p>
-        ${r.length ? `<div class="galeri-admin ig-admin">${r.map(x => `<figure><a href="${WA.url(x.tautan)}" target="_blank" rel="noopener"><img src="${WA.url(x.gambar)}" alt="" loading="lazy"></a><figcaption><small>${tgl(x.waktu, 1)}${x.jenis === "VIDEO" ? ", video" : x.jenis === "CAROUSEL_ALBUM" ? ", album" : ""}</small><span class="ig-ringkas">${esc(String(x.keterangan || "").slice(0, 90))}</span></figcaption></figure>`).join("")}</div>` : ""}</div>`,
-      () => klik("#sinkron", async () => {
-        if (!data.sinkronInstagram) return sapa("Di mode contoh tidak ada sinkron Instagram.");
-        const b = document.getElementById("sinkron"); b.disabled = true; b.textContent = "Menyinkronkan…";
-        try { const h = await data.sinkronInstagram(true); sapa(h && h.lewati ? "Baru saja disinkronkan. Coba lagi beberapa menit lagi." : `Selesai. ${h?.baru || 0} unggahan baru, ${h?.jumlah || 0} diperiksa.`); buka(); }
-        catch (e) { sapa(WA.pesanGalat(e), true); b.disabled = false; b.textContent = "Sinkronkan sekarang"; }
-      })];
     },
     async pesan() {
       const r = await data.daftar("pesan", { urut: "dibuat", turun: true });

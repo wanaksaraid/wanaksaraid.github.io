@@ -191,18 +191,6 @@
           await jalan(sb.storage.from("foto").upload(jalur, blob, { contentType: blob.type, cacheControl: "31536000" }));
           return sb.storage.from("foto").getPublicUrl(jalur).data.publicUrl;
         },
-        // Instagram: minta Edge Function mengambil unggahan terbaru. paksa = abaikan jeda (khusus admin).
-        async sinkronInstagram(paksa) {
-          const { data, error } = await sb.functions.invoke("sinkron-instagram", { body: { paksa: !!paksa } });
-          if (error) {
-            let m = ""; try { m = (await error.context.json()).pesan || ""; } catch (e) {}
-            const st = error.context && error.context.status;
-            if (!m && st === 404) m = "Fungsi sinkron-instagram belum dipasang di Supabase (PANDUAN.md bagian Instagram).";
-            if (!m && st === 401) m = "Supabase menolak pemanggilan (401). Matikan Verify JWT pada fungsi sinkron-instagram.";
-            const g = new Error(m || "Sinkron Instagram gagal. Lihat Edge Functions > sinkron-instagram > Logs."); g.dariFungsi = true; throw g;
-          }
-          return data;
-        },
         // Email "akun sudah diverifikasi", dikirim lewat Edge Function kirim-verifikasi
         async kirimVerifikasi(id) {
           const { data, error } = await sb.functions.invoke("kirim-verifikasi", { body: { id } });
