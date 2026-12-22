@@ -8,8 +8,8 @@
   const WA = (window.WA = window.WA || {});
   WA.cfg = cfg;
   WA.contoh = !(cfg.supabaseUrl && cfg.supabaseKey);
-  const PUBLIK = { tulisan: 1, kegiatan: 1, tim: 1 };
-  const KOLOM_RINGAN = "id,jenis,slug,judul,ringkasan,topik,penulis,sampul,berkas,tanggal,status,pembuat,catatan_admin";
+  const PUBLIK = { tulisan: 1, kegiatan: 1, tim: 1, mitra: 1, galeri: 1, instagram: 1 };
+  const KOLOM_RINGAN = "id,jenis,slug,judul,ringkasan,judul_en,ringkasan_en,topik,penulis,sampul,berkas,tanggal,status,pembuat,catatan_admin";
 
   const urutkan = (baris, o) => {
     let r = baris.filter(b => Object.entries(o.saring || {}).every(([k, v]) => b[k] === v));
@@ -39,7 +39,7 @@
 
   /* ---------- Mode contoh ---------- */
   function buatContoh() {
-    const KUNCI = "wa-contoh-v5", SESI = "wa-contoh-sesi";
+    const KUNCI = "wa-contoh-v6", SESI = "wa-contoh-sesi";
     const baru = () => JSON.parse(JSON.stringify({ ...window.WA_AWAL, ...window.WA_CONTOH }));
     let memori = null;
     const baca = () => {
@@ -191,6 +191,18 @@
           await jalan(sb.storage.from("foto").upload(jalur, blob, { contentType: blob.type, cacheControl: "31536000" }));
           return sb.storage.from("foto").getPublicUrl(jalur).data.publicUrl;
         },
+        // Instagram: minta Edge Function mengambil unggahan terbaru. paksa = abaikan jeda (khusus admin).
+        async sinkronInstagram(paksa) {
+          const { data, error } = await sb.functions.invoke("sinkron-instagram", { body: { paksa: !!paksa } });
+          if (error) {
+            let m = ""; try { m = (await error.context.json()).pesan || ""; } catch (e) {}
+            const st = error.context && error.context.status;
+            if (!m && st === 404) m = "Fungsi sinkron-instagram belum dipasang di Supabase (PANDUAN.md bagian Instagram).";
+            if (!m && st === 401) m = "Supabase menolak pemanggilan (401). Matikan Verify JWT pada fungsi sinkron-instagram.";
+            const g = new Error(m || "Sinkron Instagram gagal. Lihat Edge Functions > sinkron-instagram > Logs."); g.dariFungsi = true; throw g;
+          }
+          return data;
+        },
         // Email "akun sudah diverifikasi", dikirim lewat Edge Function kirim-verifikasi
         async kirimVerifikasi(id) {
           const { data, error } = await sb.functions.invoke("kirim-verifikasi", { body: { id } });
@@ -274,7 +286,7 @@
   WA.tgl = (t, pendek) => {
     if (!t) return "";
     const d = new Date(String(t).length === 10 ? t + "T00:00:00" : t);
-    return isNaN(d) ? "" : d.toLocaleDateString("id-ID", { day: "numeric", month: pendek ? "short" : "long", year: "numeric" });
+    return isNaN(d) ? "" : d.toLocaleDateString(WA.lokal || "id-ID", { day: "numeric", month: pendek ? "short" : "long", year: "numeric" });
   };
   WA.markdown = t => window.DOMPurify.sanitize(window.marked.parse(String(t || ""), { gfm: true, breaks: false }), { FORBID_TAGS: ["style", "form", "input", "button"], FORBID_ATTR: ["style"] });
   WA.slug = s => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);

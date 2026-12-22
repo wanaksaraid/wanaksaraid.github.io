@@ -248,6 +248,60 @@ do $c$ begin
 end $c$;
 
 create index if not exists tulisan_terbit on public.tulisan (jenis, status, tanggal desc);
+
+-- ---------- Versi bahasa Inggris (opsional; kalau kosong, situs memakai versi Indonesia) ----------
+alter table public.tulisan add column if not exists judul_en text not null default '';
+alter table public.tulisan add column if not exists ringkasan_en text not null default '';
+alter table public.tulisan add column if not exists isi_en text not null default '';
+alter table public.kegiatan add column if not exists judul_en text not null default '';
+alter table public.kegiatan add column if not exists deskripsi_en text not null default '';
+alter table public.proyek add column if not exists nama_en text not null default '';
+alter table public.proyek add column if not exists deskripsi_en text not null default '';
+
+-- ---------- Mitra kolaborasi ----------
+create table if not exists public.mitra (
+  id uuid primary key default gen_random_uuid(),
+  nama text not null check (char_length(nama) between 1 and 150),
+  logo text not null default '',
+  tautan text not null default '' check (tautan = '' or tautan ~* '^https?://'),
+  kategori text not null default '',
+  deskripsi text not null default '',
+  deskripsi_en text not null default '',
+  urutan int not null default 0,
+  tampil boolean not null default true,
+  dibuat timestamptz not null default now()
+);
+
+-- ---------- Galeri ----------
+create table if not exists public.galeri (
+  id uuid primary key default gen_random_uuid(),
+  gambar text not null check (gambar ~* '^(https?://|aset/)'),
+  judul text not null default '',
+  judul_en text not null default '',
+  kategori text not null default '',
+  tanggal date,
+  urutan int not null default 0,
+  dibuat timestamptz not null default now()
+);
+create index if not exists galeri_urut on public.galeri (urutan, tanggal desc);
+
+-- ---------- Instagram: diisi otomatis oleh Edge Function sinkron-instagram ----------
+create table if not exists public.instagram (
+  id text primary key,
+  jenis text not null default 'IMAGE',
+  keterangan text not null default '',
+  gambar text not null default '',
+  tautan text not null default '',
+  waktu timestamptz,
+  disimpan timestamptz not null default now()
+);
+create index if not exists instagram_waktu on public.instagram (waktu desc);
+-- Token Instagram disimpan di sini, hanya bisa dibaca fungsi server (service role)
+create table if not exists public.rahasia (
+  kunci text primary key,
+  nilai text not null default '',
+  diubah timestamptz not null default now()
+);
 create index if not exists tugas_proyek on public.tugas (proyek_id);
 create index if not exists catatan_proyek on public.catatan (proyek_id);
 
@@ -360,12 +414,13 @@ language sql stable security definer set search_path = '' as
 $$ select email from public.profil where username = lower(trim(nama_pengguna)) limit 1 $$;
 
 -- Proyek untuk halaman depan: hanya kolom yang aman dilihat publik, plus jumlah relawan yang mendaftar
+drop function if exists public.proyek_publik();
 create or replace function public.proyek_publik() returns table (
   id uuid, nama text, deskripsi text, status text, lokasi text, lat double precision, lng double precision,
-  sdgs int[], mulai date, tenggat date, warna text, pohon int, luas numeric, relawan int)
+  sdgs int[], mulai date, tenggat date, warna text, pohon int, luas numeric, relawan int, nama_en text, deskripsi_en text)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.nama, left(p.deskripsi, 400), p.status, p.lokasi, p.lat, p.lng, p.sdgs, p.mulai, p.tenggat, p.warna,
-    p.pohon, p.luas, (select count(*) from public.pendaftaran d where d.proyek_id = p.id)::int
+    p.pohon, p.luas, (select count(*) from public.pendaftaran d where d.proyek_id = p.id)::int, p.nama_en, left(p.deskripsi_en, 400)
   from public.proyek p where p.publik
   order by case p.status when 'berjalan' then 0 when 'rencana' then 1 when 'tertunda' then 2 else 3 end, p.mulai desc nulls last
 $$;
@@ -563,6 +618,12 @@ grant usage on schema public to anon, authenticated;
 revoke all on public.profil, public.tulisan, public.kegiatan, public.tim,
   public.proyek, public.tugas, public.catatan, public.pesan from anon, authenticated;
 revoke all on public.pendaftaran, public.surat, public.desain, public.agenda from anon, authenticated;
+revoke all on public.mitra, public.galeri, public.instagram, public.rahasia from anon, authenticated;
+grant select on public.mitra, public.galeri, public.instagram to anon, authenticated;
+grant insert, update, delete on public.mitra, public.galeri to authenticated;
+grant delete on public.instagram to authenticated;
+-- Fungsi server (Edge Function) menulis Instagram dan token memakai service role
+grant select, insert, update, delete on public.instagram, public.rahasia to service_role;
 grant select on public.tulisan, public.kegiatan, public.tim to anon, authenticated;
 grant insert (nama, email, isi) on public.pesan to anon, authenticated;
 grant insert, update, delete on public.tulisan, public.kegiatan, public.tim to authenticated;
@@ -600,6 +661,10 @@ alter table public.pendaftaran enable row level security;
 alter table public.surat enable row level security;
 alter table public.desain enable row level security;
 alter table public.agenda enable row level security;
+alter table public.mitra enable row level security;
+alter table public.galeri enable row level security;
+alter table public.instagram enable row level security;
+alter table public.rahasia enable row level security;
 
 do $$ declare p record; begin
   for p in select policyname, tablename from pg_policies
@@ -641,6 +706,15 @@ create policy wa_kegiatan_lihat on public.kegiatan for select to anon, authentic
 create policy wa_kegiatan_kelola on public.kegiatan for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 create policy wa_tim_lihat on public.tim for select to anon, authenticated using (true);
+create policy wa_mitra_lihat on public.mitra for select to anon, authenticated
+  using (tampil or (select public.peran_saya()) = 'admin');
+create policy wa_mitra_kelola on public.mitra for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+create policy wa_galeri_lihat on public.galeri for select to anon, authenticated using (true);
+create policy wa_galeri_kelola on public.galeri for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+create policy wa_instagram_lihat on public.instagram for select to anon, authenticated using (true);
+create policy wa_instagram_hapus on public.instagram for delete to authenticated using ((select public.peran_saya()) = 'admin');
 create policy wa_tim_kelola on public.tim for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 

@@ -188,6 +188,31 @@ window.WA_SDG = [
 ];
 
 window.WA_CONTOH = {
+  galeri: [
+    { id: "g1", gambar: "aset/gambar/hero.webp", judul: "Pohon di tepi kampus (contoh)", judul_en: "A tree by the campus (sample)", kategori: "Lapangan", tanggal: "2026-12-14", urutan: 1 },
+    { id: "g2", gambar: "aset/gambar/jenis-mangrove.webp", judul: "Mengenal jenis mangrove (contoh)", judul_en: "Learning mangrove species (sample)", kategori: "Edukasi", tanggal: "2026-12-10", urutan: 2 },
+    { id: "g3", gambar: "aset/gambar/penjaga-hutan.webp", judul: "Penjaga hutan perempuan (contoh)", kategori: "Lapangan", tanggal: "2026-12-05", urutan: 3 },
+    { id: "g4", gambar: "aset/gambar/karhutla.webp", judul: "Diskusi karhutla (contoh)", judul_en: "Forest fire discussion (sample)", kategori: "Diskusi", tanggal: "2026-11-28", urutan: 4 },
+    { id: "g5", gambar: "aset/gambar/peredam-gelombang.webp", judul: "Mangrove peredam gelombang (contoh)", kategori: "Edukasi", tanggal: "2026-11-20", urutan: 5 },
+    { id: "g6", gambar: "aset/gambar/folu.webp", judul: "FOLU Net Sink (contoh)", kategori: "Diskusi", tanggal: "2026-11-12", urutan: 6 },
+    { id: "g7", gambar: "aset/gambar/deforestasi.webp", judul: "Membaca data deforestasi (contoh)", kategori: "Diskusi", tanggal: "2026-11-02", urutan: 7 },
+    { id: "g8", gambar: "aset/gambar/fakta-mangrove.webp", judul: "Fakta mangrove (contoh)", kategori: "Edukasi", tanggal: "2026-10-25", urutan: 8 },
+    { id: "g9", gambar: "aset/gambar/dana-norwegia.webp", judul: "Pendanaan iklim (contoh)", kategori: "Diskusi", tanggal: "2026-10-18", urutan: 9 }
+  ],
+  mitra: [
+    { id: "m1", nama: "Fakultas Kehutanan Contoh", logo: "", tautan: "https://example.com", kategori: "Akademisi", deskripsi: "Mitra riset dan pendampingan ilmiah untuk kajian kebijakan.", deskripsi_en: "Research partner providing scientific guidance for our policy studies.", urutan: 1, tampil: true },
+    { id: "m2", nama: "Kelompok Tani Hutan Lestari", logo: "", tautan: "", kategori: "Komunitas", deskripsi: "Bersama-sama menanam dan merawat bibit di lahan kritis.", urutan: 2, tampil: true },
+    { id: "m3", nama: "Dinas Lingkungan Hidup Contoh", logo: "", tautan: "https://example.com", kategori: "Pemerintah", deskripsi: "Mitra diskusi kebijakan dan perizinan kegiatan lapangan.", urutan: 3, tampil: true },
+    { id: "m4", nama: "Yayasan Pesisir Hijau", logo: "", tautan: "https://example.com", kategori: "LSM", deskripsi: "Kolaborasi rehabilitasi mangrove di pesisir selatan Jawa Barat.", urutan: 4, tampil: true },
+    { id: "m5", nama: "Media Rimba Kita", logo: "", tautan: "https://example.com", kategori: "Media", deskripsi: "Mitra publikasi untuk menyebarkan hasil kajian.", urutan: 5, tampil: true },
+    { id: "m6", nama: "Himpunan Mahasiswa Konservasi", logo: "", tautan: "", kategori: "Komunitas", deskripsi: "Relawan untuk kegiatan penanaman dan edukasi.", urutan: 6, tampil: true }
+  ],
+  instagram: [
+    { id: "ig1", jenis: "CAROUSEL_ALBUM", keterangan: "Contoh unggahan: 5 fakta mangrove Indonesia yang jarang orang tahu. Geser untuk membaca semuanya!", gambar: "aset/gambar/fakta-mangrove.webp", tautan: "https://www.instagram.com/wanaksara.id/", waktu: "2026-12-20T10:00:00Z", disimpan: "2099-01-01T00:00:00Z" },
+    { id: "ig2", jenis: "IMAGE", keterangan: "Contoh unggahan: Tidak semua mangrove sama. Kenali bakau, api-api, dan pedada.", gambar: "aset/gambar/jenis-mangrove.webp", tautan: "https://www.instagram.com/wanaksara.id/", waktu: "2026-12-18T10:00:00Z", disimpan: "2099-01-01T00:00:00Z" },
+    { id: "ig3", jenis: "VIDEO", keterangan: "Contoh reels: mengapa karhutla terus berulang?", gambar: "aset/gambar/karhutla.webp", tautan: "https://www.instagram.com/wanaksara.id/", waktu: "2026-12-15T10:00:00Z", disimpan: "2099-01-01T00:00:00Z" },
+    { id: "ig4", jenis: "CAROUSEL_ALBUM", keterangan: "Contoh unggahan: FOLU Net Sink 2030 dalam lima slide.", gambar: "aset/gambar/folu.webp", tautan: "https://www.instagram.com/wanaksara.id/", waktu: "2026-12-12T10:00:00Z", disimpan: "2099-01-01T00:00:00Z" }
+  ],
   tim: [1, 2, 3, 4].map(n => ({ id: "t" + n, nama: "Nama anggota " + n, jabatan: ["General Coordinator", "Strategic Research Officer", "Administrative & Digital Operations", "Forestry & Conservation Hub"][n - 1], foto: "", linkedin: "https://www.linkedin.com/", urutan: n })),
   proyek: [
     { id: "p1", nama: "Aksi penghijauan pesisir (contoh)", deskripsi: "Rehabilitasi pesisir dengan 1.000 bibit mangrove bersama warga dan nelayan.", status: "berjalan", penanggung: "Pengurus contoh", mulai: "2026-12-01", tenggat: "2027-03-31",

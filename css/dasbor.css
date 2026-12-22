@@ -183,3 +183,11 @@ dialog.lebar-sedang{width:min(820px,calc(100vw - 24px))}
 .chip-agenda.lanjutan{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-7px;width:calc(100% + 7px);color:#5c4a42}
 .chip-agenda.bersambung{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-7px;width:calc(100% + 7px)}
 .chip-agenda.lanjutan.bersambung{width:calc(100% + 14px)}
+.pemisah-isian{display:grid;gap:4px;margin-top:10px;padding-top:18px;border-top:1px dashed #CFC2BA}.pemisah-isian b{font-size:1.0625rem}.pemisah-isian small{color:var(--redup)}
+.galeri-admin{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.galeri-admin figure{margin:0;border:1px solid #E2EBE5;border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.galeri-admin img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#EEF3EF}
+.galeri-admin figcaption{padding:10px 12px 12px;display:grid;gap:4px}.galeri-admin figcaption small{color:var(--redup)}
+.galeri-admin .aksi-baris{margin-top:6px}
+.ig-admin img{aspect-ratio:4/5}.ig-ringkas{font-size:.875rem;line-height:1.4}
+img.logo-mini{object-fit:contain;background:#fff}

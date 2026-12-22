@@ -85,6 +85,25 @@ Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untu
 - **Kalender**: admin mengisi agenda (merah rapat, kuning kegiatan, warna proyek untuk agenda proyek), bisa satu hari atau rentang beberapa hari. Pengurus hanya melihat.
 - **Kajian PDF**: pengurus mengunggah kajian atau policy brief berupa PDF dan mengajukannya. Admin memilih Rilis (langsung tampil di situs) atau Tolak (dengan alasan). PDF bisa dibaca langsung di halaman kajian.
 
+## 8. Instagram otomatis di beranda
+
+Bagian "Dari Instagram kami" menampilkan 8 unggahan terbaru @wanaksara.id. Fungsi `sinkron-instagram` di Supabase mengambil unggahan baru (paling sering tiap 30 menit), menyalin gambarnya ke Storage, lalu beranda menampilkannya. Instagram mewajibkan token resmi, jadi ada pemasangan sekali di awal:
+
+1. **Jadikan akun profesional.** Di aplikasi Instagram akun @wanaksara.id: Pengaturan > Jenis akun dan alat > Beralih ke akun profesional (pilih Kreator atau Bisnis). Gratis.
+2. **Buat aplikasi Meta.** Buka developers.facebook.com, masuk, lalu My Apps > Create App. Pilih kegunaan yang berhubungan dengan Instagram API (biasanya tertulis "Manage messaging & content on Instagram").
+3. **Buat token.** Di dashboard aplikasi: Instagram > **API setup with Instagram login** > bagian **Generate access tokens** > **Add account**, masuk dengan @wanaksara.id, lalu klik **Generate token**. Salin token panjang yang muncul. Kalau diminta menerima undangan tester, terima di Instagram: Pengaturan > Izin situs web > Aplikasi dan situs web > Undangan tester.
+4. **Simpan token.** Supabase > Edge Functions > Secrets > tambahkan `IG_TOKEN` = token tadi. Jangan taruh token di GitHub atau chat.
+5. **Pasang fungsinya.** Edge Functions > Deploy a new function > Via Editor, nama `sinkron-instagram`, tempel isi `supabase/functions/sinkron-instagram/index.ts`, Deploy. Lalu buka fungsinya > Details, **matikan Verify JWT** (beranda memanggilnya tanpa login).
+6. **Coba.** Dashboard > Instagram > **Sinkronkan sekarang**.
+
+Token berlaku 60 hari dan diperpanjang otomatis oleh fungsi ini setiap 7 hari, selama situs dikunjungi. Kalau suatu saat token kedaluwarsa (misalnya situs tidak dikunjungi lebih dari 2 bulan), ulangi langkah 3 dan 4. Tampilan menu Meta bisa berubah; kalau namanya berbeda, cari bagian pembuatan access token untuk Instagram API with Instagram Login.
+
+## 9. Galeri, mitra, dan dua bahasa
+
+- **Galeri**: dashboard > Galeri > **Unggah banyak foto**. Foto diperkecil otomatis. Sembilan foto teratas (urutan terkecil) tampil di beranda; semua foto ada di halaman Galeri.
+- **Mitra**: dashboard > Mitra > Tambah mitra. Isi nama, logo (PNG transparan paling bagus), kategori, situs web, dan bentuk kolaborasi. Kategori otomatis menjadi tombol saring di beranda.
+- **Dua bahasa**: pengunjung memilih ID atau EN di menu atas. Teks situs sudah diterjemahkan. Untuk isi dari database (artikel, kajian, kegiatan, proyek, galeri, mitra), isi kolom "(English)" di form dashboard. Kalau kosong, versi Indonesia yang tampil, dan halaman artikel memberi catatan bahwa tulisan belum tersedia dalam bahasa Inggris. Dashboard dan halaman Masuk tetap berbahasa Indonesia.
+
 ## Peran dan hak akses
 
 Pendaftar baru berstatus **Menunggu**. Admin menerimanya sebagai **Anggota** atau **Pengurus**. Pengurus wajib punya divisi, sedangkan admin boleh punya divisi.

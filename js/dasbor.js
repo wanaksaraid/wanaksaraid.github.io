@@ -84,6 +84,8 @@
       { pasang: [{ k: "topik", n: "Topik", bantu: "Misalnya Mangrove atau Karhutla" }, { k: "penulis", n: "Penulis", wajib: 1 }] },
       { k: "sampul", n: "Gambar sampul", jenis: "gambar" }, { k: "isi", n: "Isi", jenis: "naskah" },
       { k: "sumber", n: "Sumber", bantu: "Pisahkan dengan koma" }, { k: "berkas", n: "Berkas PDF kajian atau policy brief", jenis: "pdf", hanya: "kajian" },
+      { bagian: "Versi bahasa Inggris (opsional)", bantu: "Diisi kalau ada terjemahannya. Kalau kosong, pengunjung yang memilih English tetap melihat versi Indonesia." },
+      { k: "judul_en", n: "Judul (English)" }, { k: "ringkasan_en", n: "Ringkasan (English)", jenis: "panjang" }, { k: "isi_en", n: "Isi (English)", jenis: "panjang", baris: 10, bantu: "Format sama seperti isi: ## untuk judul bagian, **tebal**, *miring*." },
       { pasang: [{ k: "tanggal", n: "Tanggal", jenis: "date", wajib: 1 }, { k: "slug", n: "Alamat tulisan", bantu: "Kosongkan untuk dibuat otomatis dari judul" }] },
       { k: "status", n: "Status", pilihan: admin ? ["draf", "diajukan", "ditolak", "terbit"] : ["draf", "diajukan"], bantu: admin ? "" : "Pilih Diajukan kalau tulisan sudah siap diperiksa dan diterbitkan admin." }
     ],
@@ -91,11 +93,26 @@
       { k: "judul", n: "Nama kegiatan", wajib: 1 }, { k: "deskripsi", n: "Deskripsi", jenis: "panjang" }, { k: "sampul", n: "Gambar", jenis: "gambar" },
       { pasang: [{ k: "lokasi", n: "Lokasi" }, { k: "status", n: "Status", pilihan: ["rencana", "berjalan", "selesai"] }] },
       { pasang: [{ k: "mulai", n: "Mulai", jenis: "date" }, { k: "selesai", n: "Selesai", jenis: "date" }] },
-      { pasang: [{ k: "urutan", n: "Urutan tampil", jenis: "number" }, { k: "terbit", n: "Tampil di situs", pilihan: [["ya", "Ya"], ["tidak", "Tidak"]] }] }
+      { pasang: [{ k: "urutan", n: "Urutan tampil", jenis: "number" }, { k: "terbit", n: "Tampil di situs", pilihan: [["ya", "Ya"], ["tidak", "Tidak"]] }] },
+      { bagian: "Versi bahasa Inggris (opsional)" }, { k: "judul_en", n: "Nama kegiatan (English)" }, { k: "deskripsi_en", n: "Deskripsi (English)", jenis: "panjang" }
+    ],
+    mitra: [
+      { k: "nama", n: "Nama mitra", wajib: 1 }, { k: "logo", n: "Logo", jenis: "gambar", bantu: "Sebaiknya PNG berlatar transparan. Logo tampil abu-abu dan berwarna saat disorot." },
+      { pasang: [{ k: "kategori", n: "Kategori", bantu: "Misalnya Akademisi, Pemerintah, LSM, Komunitas, Media, atau Industri" }, { k: "tautan", n: "Situs web", bantu: "Misalnya https://ipb.ac.id" }] },
+      { k: "deskripsi", n: "Bentuk kolaborasi", jenis: "panjang", bantu: "Satu atau dua kalimat, tampil saat kartu mitra diklik" },
+      { k: "deskripsi_en", n: "Bentuk kolaborasi (English, opsional)", jenis: "panjang" },
+      { pasang: [{ k: "urutan", n: "Urutan tampil", jenis: "number" }, { k: "tampil", n: "Tampil di situs", bool: 1, bawaan: true, pilihan: [["ya", "Ya"], ["tidak", "Tidak"]] }] }
+    ],
+    galeri: [
+      { k: "gambar", n: "Foto", jenis: "gambar" }, { k: "judul", n: "Keterangan foto", bantu: "Misalnya Penanaman bibit bersama warga Mandrajaya" },
+      { k: "judul_en", n: "Keterangan foto (English, opsional)" },
+      { pasang: [{ k: "kategori", n: "Kategori", bantu: "Misalnya Lapangan, Diskusi, Edukasi" }, { k: "tanggal", n: "Tanggal", jenis: "date" }] },
+      { k: "urutan", n: "Urutan tampil", jenis: "number", bantu: "Angka kecil tampil lebih dulu" }
     ],
     tim: [{ k: "nama", n: "Nama", wajib: 1 }, { k: "jabatan", n: "Jabatan", wajib: 1, pilihan: [["", "Pilih jabatan"], ...DIVISI.map(d => [d, d])] }, { k: "linkedin", n: "Tautan LinkedIn", bantu: "Salin dari profil LinkedIn, misalnya https://www.linkedin.com/in/nama-kamu" }, { k: "foto", n: "Foto", jenis: "gambar", potong: 0.8 }, { k: "urutan", n: "Urutan tampil", jenis: "number" }],
     proyek: [
       { k: "nama", n: "Nama proyek", wajib: 1 }, { k: "deskripsi", n: "Deskripsi singkat", jenis: "panjang" },
+      { pasang: [{ k: "nama_en", n: "Nama proyek (English, opsional)" }, { k: "deskripsi_en", n: "Deskripsi (English, opsional)" }] },
       { k: "lokasi", n: "Nama lokasi", bantu: "Misalnya Desa Mandrajaya, Kabupaten Sukabumi" }, { k: "koordinat", n: "Titik GPS", jenis: "peta" },
       { pasang: [{ k: "mulai", n: "Tanggal mulai", jenis: "date" }, { k: "tenggat", n: "Tanggal selesai", jenis: "date" }] },
       { pasang: [{ k: "penanggung", n: "Penanggung jawab" }, { k: "status", n: "Status", pilihan: ["rencana", "berjalan", "tertunda", "selesai"] }] },
@@ -108,6 +125,7 @@
   };
   const isian = (f, b) => {
     if (f.pasang) return `<div class="dua-isian">${f.pasang.map(x => isian(x, b)).join("")}</div>`;
+    if (f.bagian) return `<div class="pemisah-isian"><b>${esc(f.bagian)}</b>${f.bantu ? `<small>${esc(f.bantu)}</small>` : ""}</div>`;
     if ((f.admin && !admin) || (f.hanya && f.hanya !== b.jenis)) return "";
     const v = f.bool ? ((b[f.k] ?? f.bawaan) ? "ya" : "tidak") : b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
     if (f.jenis === "panjang") return `<label class="isian">${f.n}<textarea ${a} rows="${f.baris || 3}">${esc(v)}</textarea>${bantu}</label>`;
@@ -124,7 +142,7 @@
 
   function borang(tabel, b, judul, selesai, khusus) {
     const d = document.createElement("dialog"), daftarIsian = khusus || ISIAN[tabel];
-    const rata = daftarIsian.flatMap(f => f.pasang || [f]);
+    const rata = daftarIsian.flatMap(f => f.pasang || [f]).filter(f => f.k);
     if (tabel === "tulisan" || tabel === "proyek") d.className = "lebar";
     d.innerHTML = `<form><h2>${esc(judul)}</h2>${daftarIsian.map(f => isian(f, b)).join("")}<div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Simpan</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
@@ -192,6 +210,9 @@
         isi.lat = m ? +m[1] : null; isi.lng = m ? +m[2] : null;
       }
       if ("urutan" in isi) isi.urutan = parseInt(isi.urutan) || 0;
+      if (tabel === "galeri" && !isi.gambar) return sapa("Pilih fotonya dulu.", true);
+      if (tabel === "galeri" && !isi.tanggal) isi.tanggal = null;
+      if (tabel === "mitra" && isi.tautan) { isi.tautan = isi.tautan.trim(); if (!/^https?:\/\//i.test(isi.tautan)) isi.tautan = "https://" + isi.tautan; }
       if (isi.linkedin) { isi.linkedin = isi.linkedin.trim(); if (!/^https?:\/\//i.test(isi.linkedin)) isi.linkedin = "https://" + isi.linkedin; if (!/^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(isi.linkedin)) return sapa("Tautan LinkedIn harus diawali https://www.linkedin.com/", true); }
       if (tabel === "kegiatan") isi.terbit = isi.terbit === "ya";
       if (tabel === "proyek") { isi.pohon = Math.max(0, parseInt(isi.pohon) || 0); isi.luas = String(isi.luas ?? "").trim() === "" ? null : Math.max(0, parseFloat(String(isi.luas).replace(",", ".")) || 0); }
@@ -481,7 +502,7 @@
   });
   const pilihUrut = (nilai, label) => `<label class="urut">Urutkan<select data-urut aria-label="Urutkan ${label}">${[["masuk-turun", "Diajukan terbaru"], ["masuk-naik", "Diajukan terlama"], ["tenggat-naik", `${label} terdekat`], ["tenggat-turun", `${label} terjauh`]].map(([k, n]) => `<option value="${k}"${k === nilai ? " selected" : ""}>${n}</option>`).join("")}</select></label>`;
   /* ---------- Kerangka ---------- */
-  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
+  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["instagram", "Instagram"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
     <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <button class="akunku" id="akunku" aria-label="Buka profil akunku"></button></aside>
@@ -715,6 +736,54 @@
       const r = await data.daftar("tim", { urut: "urutan" });
       return [atas("Tim", "Orang yang diperkenalkan di beranda, lengkap dengan jabatan dan LinkedIn.", '<button class="tombol" id="baru">Tambah orang</button>') + `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th></th><th>Nama</th><th>Urutan</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${WA.url(x.foto) ? `<img class="mini" src="${WA.url(x.foto)}" alt="">` : ""}</td><td><b>${esc(x.nama)}</b><small>${esc(x.jabatan)}${x.linkedin ? ", ada LinkedIn" : ""}</small></td><td>${x.urutan}</td>${tombolBaris(x)}</tr>`).join("")}</tbody></table>` : "Belum ada anggota tim. Tambahkan supaya tampil di beranda."}</div>`,
       () => { klik("#baru", () => borang("tim", { urutan: r.length + 1 }, "Tambah orang", buka)); klik("[data-ubah]", i => borang("tim", r.find(x => x.id === i), "Ubah data", buka)); buang("tim", r, "nama"); }];
+    },
+    async mitra() {
+      const r = await data.daftar("mitra", { urut: "urutan" });
+      return [atas("Mitra kolaborasi", "Logo dan keterangan mitra yang tampil di bagian Mitra di beranda.", '<button class="tombol" id="baru">Tambah mitra</button>') + `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th></th><th>Mitra</th><th>Urutan</th><th>Tampil</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${WA.url(x.logo) ? `<img class="mini logo-mini" src="${WA.url(x.logo)}" alt="">` : ""}</td><td><b>${esc(x.nama)}</b><small>${esc([x.kategori, x.tautan].filter(Boolean).join(", "))}</small></td><td>${x.urutan}</td><td>${x.tampil === false ? "Tidak" : "Ya"}</td>${tombolBaris(x)}</tr>`).join("")}</tbody></table>` : "Belum ada mitra. Tambahkan supaya tampil di beranda."}</div>`,
+      () => { klik("#baru", () => borang("mitra", { urutan: r.length + 1, tampil: true }, "Tambah mitra", buka)); klik("[data-ubah]", i => borang("mitra", r.find(x => x.id === i), "Ubah mitra", buka)); buang("mitra", r, "nama"); }];
+    },
+    async galeri() {
+      const r = (await data.daftar("galeri", { urut: "urutan" })).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(b.tanggal || "").localeCompare(String(a.tanggal || "")));
+      return [atas("Galeri", "Foto di bagian Galeri beranda dan halaman Galeri. Sembilan foto teratas tampil di beranda.", '<button class="tombol polos" id="satu">Tambah satu foto</button><button class="tombol" id="banyak">Unggah banyak foto</button>') +
+        `<div class="panel">${r.length ? `<div class="galeri-admin">${r.map(x => `<figure><img src="${WA.url(x.gambar)}" alt="" loading="lazy"><figcaption><b>${esc(x.judul || "Tanpa keterangan")}</b><small>${esc([x.kategori, x.tanggal ? tgl(x.tanggal, 1) : "", "urutan " + x.urutan].filter(Boolean).join(", "))}</small><span class="aksi-baris"><button class="tombol polos kecil" data-ubah data-id="${x.id}">Ubah</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button></span></figcaption></figure>`).join("")}</div>` : "Belum ada foto. Klik Unggah banyak foto untuk mulai."}</div>`,
+      () => {
+        klik("#satu", () => borang("galeri", { urutan: r.length + 1, tanggal: hariIni() }, "Tambah foto", buka));
+        klik("[data-ubah]", i => borang("galeri", r.find(x => x.id === i), "Ubah foto", buka)); buang("galeri", r, "judul");
+        klik("#banyak", () => {
+          const d = document.createElement("dialog");
+          d.innerHTML = `<form><h2>Unggah banyak foto</h2><p class="samar">Foto diperkecil otomatis sebelum diunggah. Keterangan tiap foto bisa diisi setelahnya lewat tombol Ubah.</p>
+            <div class="dua-isian"><label class="isian">Kategori<input name="kategori" placeholder="Misalnya Lapangan"></label><label class="isian">Tanggal<input name="tanggal" type="date" value="${hariIni()}"></label></div>
+            <label class="isian">Pilih foto<input name="berkas" type="file" accept="image/*" multiple required></label><p class="kabar" hidden></p>
+            <div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Unggah</button></div></form>`;
+          document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+          const f = d.querySelector("form"), kabar = d.querySelector(".kabar");
+          d.querySelector("[data-batal]").onclick = () => d.close();
+          f.onsubmit = async e => {
+            e.preventDefault(); const berkas = [...f.berkas.files]; if (!berkas.length) return;
+            f.querySelectorAll("button,input").forEach(x => (x.disabled = true)); kabar.hidden = false;
+            let ok = 0, urut = r.reduce((a, x) => Math.max(a, x.urutan || 0), 0);
+            for (const [n, b] of berkas.entries()) {
+              kabar.textContent = `Mengunggah ${n + 1} dari ${berkas.length}…`;
+              try { const url = await data.unggah(await kecilkan(b), b.name); await data.simpan("galeri", { gambar: url, judul: "", kategori: f.kategori.value.trim(), tanggal: f.tanggal.value || null, urutan: ++urut }); ok++; }
+              catch (x) { console.error(x); sapa(`${b.name}: ${WA.pesanGalat(x)}`, true); }
+            }
+            d.close(); sapa(`${ok} foto ditambahkan`); buka();
+          };
+        });
+      }];
+    },
+    async instagram() {
+      const r = await data.daftar("instagram", { urut: "waktu", turun: true });
+      const akhir = r.reduce((a, x) => (x.disimpan > a ? x.disimpan : a), "");
+      return [atas("Instagram", "Unggahan terbaru @wanaksara.id tampil otomatis di beranda. Situs memeriksa unggahan baru paling sering tiap 30 menit.", '<button class="tombol" id="sinkron">Sinkronkan sekarang</button>') +
+        `<div class="panel"><p>${r.length ? `<b>${r.length} unggahan</b> tersimpan. Terakhir diperbarui ${akhir ? new Date(akhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : "-"}.` : "Belum ada unggahan tersimpan."} Pengaturan token ada di PANDUAN.md bagian Instagram.</p>
+        ${r.length ? `<div class="galeri-admin ig-admin">${r.map(x => `<figure><a href="${WA.url(x.tautan)}" target="_blank" rel="noopener"><img src="${WA.url(x.gambar)}" alt="" loading="lazy"></a><figcaption><small>${tgl(x.waktu, 1)}${x.jenis === "VIDEO" ? ", video" : x.jenis === "CAROUSEL_ALBUM" ? ", album" : ""}</small><span class="ig-ringkas">${esc(String(x.keterangan || "").slice(0, 90))}</span></figcaption></figure>`).join("")}</div>` : ""}</div>`,
+      () => klik("#sinkron", async () => {
+        if (!data.sinkronInstagram) return sapa("Di mode contoh tidak ada sinkron Instagram.");
+        const b = document.getElementById("sinkron"); b.disabled = true; b.textContent = "Menyinkronkan…";
+        try { const h = await data.sinkronInstagram(true); sapa(h && h.lewati ? "Baru saja disinkronkan. Coba lagi beberapa menit lagi." : `Selesai. ${h?.baru || 0} unggahan baru, ${h?.jumlah || 0} diperiksa.`); buka(); }
+        catch (e) { sapa(WA.pesanGalat(e), true); b.disabled = false; b.textContent = "Sinkronkan sekarang"; }
+      })];
     },
     async pesan() {
       const r = await data.daftar("pesan", { urut: "dibuat", turun: true });

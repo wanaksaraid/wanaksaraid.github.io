@@ -1,11 +1,11 @@
 (async function () {
-  const WA = window.WA, $ = s => document.querySelector(s);
+  const WA = window.WA, $ = s => document.querySelector(s), T = WA.t;
 
   /* Cincin aksara: visi dan misi ditulis melingkar seperti lingkar tahun pohon */
   const CINCIN = [
-    [452, "Komunitas literasi dan advokasi yang menjembatani ilmu kehutanan, praktik industri, dan regulasi hukum untuk pengelolaan hutan Indonesia yang berkelanjutan dan berkeadilan. ", 1],
-    [494, "Mengembangkan literasi kehutanan dan hukum lingkungan secara terintegrasi. Menerjemahkan hasil kajian ilmiah menjadi rekomendasi kebijakan bagi pengelolaan hutan Indonesia. ", -1],
-    [536, "Melakukan advokasi berbasis data dan literasi terhadap isu kehutanan strategis. Membangun ruang kolaborasi lintas disiplin antara akademisi, praktisi, dan regulator di Indonesia. ", 1]
+    [452, T("cincin.1"), 1],
+    [494, T("cincin.2"), -1],
+    [536, T("cincin.3"), 1]
   ];
   const svg = $(".cincin");
   svg.innerHTML = CINCIN.map(([r], i) => `<path id="jalur${i}" fill="none" d="M620 ${620 + r}a${r} ${r} 0 1 1 .01 0"/>`).join("") +
@@ -31,10 +31,10 @@
     WA.kartu(el);
   };
   const tulisan = (jenis, batas) => () => WA.data.daftar("tulisan", { saring: { jenis, status: "terbit" }, urut: "tanggal", turun: true, batas });
-  isi("#daftar-kegiatan", () => WA.data.daftar("kegiatan", { saring: { terbit: true }, urut: "urutan", batas: 2 }), r => r.map(WA.kartuGiat).join(""), "Belum ada kegiatan yang diumumkan.");
-  isi("#daftar-artikel", tulisan("artikel", 3), r => r.map((t, i) => WA.kartuArtikel(t, r.length > 2 ? (i ? "samping" : "utama") : "")).join(""), "Artikel pertama sedang disiapkan.");
-  isi("#daftar-kajian", tulisan("kajian", 4), r => r.map(WA.barisKajian).join(""), "Kajian pertama sedang disiapkan.");
-  isi("#daftar-tim", () => WA.data.daftar("tim", { urut: "urutan" }), r => r.map(o => `<div class="orang" data-kartu><div class="bingkai">${WA.gambar(o.foto, "Foto " + o.nama) || WA.logo}</div><h3>${WA.esc(o.nama)}</h3>${o.jabatan ? `<p>${WA.esc(o.jabatan)}</p>` : ""}${WA.url(o.linkedin) ? `<a class="linkedin" href="${WA.url(o.linkedin)}" target="_blank" rel="noopener" aria-label="Profil LinkedIn ${WA.esc(o.nama)}">LinkedIn</a>` : ""}</div>`).join(""), "Daftar tim sedang disusun.");
+  isi("#daftar-kegiatan", () => WA.data.daftar("kegiatan", { saring: { terbit: true }, urut: "urutan", batas: 2 }), r => r.map(WA.kartuGiat).join(""), T("giat.kosong"));
+  isi("#daftar-artikel", tulisan("artikel", 3), r => r.map((t, i) => WA.kartuArtikel(t, r.length > 2 ? (i ? "samping" : "utama") : "")).join(""), T("artikel.kosong"));
+  isi("#daftar-kajian", tulisan("kajian", 4), r => r.map(WA.barisKajian).join(""), T("kajian.kosong"));
+  isi("#daftar-tim", () => WA.data.daftar("tim", { urut: "urutan" }), r => r.map(o => `<div class="orang" data-kartu><div class="bingkai">${WA.gambar(o.foto, T("umum.foto", { n: o.nama })) || WA.logo}</div><h3>${WA.esc(o.nama)}</h3>${o.jabatan ? `<p>${WA.esc(o.jabatan)}</p>` : ""}${WA.url(o.linkedin) ? `<a class="linkedin" href="${WA.url(o.linkedin)}" target="_blank" rel="noopener" aria-label="${WA.esc(T("umum.linkedin", { n: o.nama }))}">LinkedIn</a>` : ""}</div>`).join(""), T("tim.kosong"));
 
   const f = $("#borang-kontak"), kabar = $("#kabar-kontak");
   f.addEventListener("submit", async e => {
@@ -44,8 +44,8 @@
     b.disabled = true;
     try {
       await WA.data.kirimPesan({ nama: d.nama.trim(), email: d.email.trim(), isi: d.isi.trim() });
-      f.reset(); kabar.className = "kabar"; kabar.textContent = "Pesan terkirim. Kami akan membalas lewat email.";
-    } catch (x) { kabar.className = "kabar salah"; kabar.textContent = "Pesan belum terkirim. " + WA.pesanGalat(x) + " Kamu juga bisa menghubungi kami lewat WhatsApp."; }
+      f.reset(); kabar.className = "kabar"; kabar.textContent = T("kontak.terkirim");
+    } catch (x) { kabar.className = "kabar salah"; kabar.textContent = T("kontak.gagal", { e: WA.pesanGalat(x) }); }
     kabar.hidden = false; b.disabled = false;
   });
   // Gulir ulang ke bagian tujuan setelah isi selesai dimuat
