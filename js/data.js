@@ -21,6 +21,7 @@
   };
   const terjemah = e => {
     const m = (e && e.message) || String(e);
+    if (e && e.dariFungsi) return m;
     if (/Invalid login/i.test(m)) return "Email/username atau kata sandi tidak cocok.";
     if (/already registered/i.test(m)) return "Email ini sudah punya akun. Coba tab Masuk, atau klik Lupa kata sandi. Kalau dulu pernah mencoba masuk dengan Google memakai email ini, pakai tombol Google. Kalau tetap tidak bisa, minta admin menghapus akun lama itu.";
     if (/not confirmed/i.test(m)) return "Email belum dikonfirmasi. Buka email dari kami dan klik tautan konfirmasinya, lalu masuk lagi.";
@@ -30,7 +31,6 @@
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Database tidak bisa dihubungi. Periksa internet, atau buka Supabase untuk memastikan proyek tidak dijeda.";
     if (/row-level security|permission denied/i.test(m)) return "Akunmu tidak punya izin untuk tindakan ini.";
     if (/duplicate key.*slug/i.test(m)) return "Alamat tulisan (slug) sudah dipakai. Ubah judul atau slug-nya.";
-    if (/Edge Function|function was not found|FunctionsFetch|FunctionsHttp/i.test(m)) return "Fungsi pengirim email belum dipasang di Supabase. Lihat PANDUAN.md bagian email verifikasi.";
     if (/rate limit/i.test(m)) return "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
     return m;
   };
@@ -191,7 +191,16 @@
         // Email "akun sudah diverifikasi", dikirim lewat Edge Function kirim-verifikasi
         async kirimVerifikasi(id) {
           const { data, error } = await sb.functions.invoke("kirim-verifikasi", { body: { id } });
-          if (error) { let m = error.message; try { m = (await error.context.json()).pesan || m; } catch (e) {} throw new Error(m); }
+          if (error) {
+            const st = error.context && error.context.status;
+            let m = "";
+            try { m = (await error.context.json()).pesan || ""; } catch (e) {}
+            if (!m && st === 404) m = "Fungsi kirim-verifikasi belum ada di Supabase. Pasang dulu lewat Edge Functions (PANDUAN.md bagian 6), pastikan namanya persis kirim-verifikasi.";
+            if (!m && st === 401) m = "Supabase menolak pemanggilan fungsi (401). Buka Edge Functions > kirim-verifikasi > Details, matikan Verify JWT, lalu simpan.";
+            if (!m && /Failed to send a request/i.test(error.message)) m = "Fungsi kirim-verifikasi tidak bisa dihubungi. Biasanya karena belum di-deploy atau namanya berbeda. Lihat PANDUAN.md bagian 6.";
+            if (!m) m = `Fungsi kirim-verifikasi gagal${st ? " (kode " + st + ")" : ""}. Buka Edge Functions > kirim-verifikasi > Logs untuk melihat sebabnya.`;
+            const g = new Error(m); g.dariFungsi = true; throw g;
+          }
           return data;
         },
         async tautanSurat(jalur, nama) { return (await jalan(sb.storage.from("surat").createSignedUrl(jalur, 300, { download: nama || true }))).signedUrl; },
