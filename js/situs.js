@@ -109,7 +109,7 @@
   const gambar = (u, alt = "") => (WA.url(u) ? `<img src="${WA.url(u)}" alt="${esc(alt)}" loading="lazy" decoding="async">` : "");
   const alamat = t => `baca?t=${encodeURIComponent(t.slug)}`;
   WA.gambar = gambar;
-  WA.info = t => `<div class="info">${t.topik ? `<b>${esc(t.topik)}</b>` : ""}<span>${WA.tgl(t.tanggal)}</span></div>`;
+  WA.info = t => `<div class="info">${t.topik ? `<b>${esc(t.topik)}</b>` : ""}<span>${WA.tgl(t.tanggal)}</span>${t.berkas ? "<span>PDF</span>" : ""}</div>`;
   WA.kartuArtikel = (t, kelas = "") => `<a class="kartu ${kelas}" href="${alamat(t)}" data-kartu><div class="bingkai">${gambar(t.sampul)}</div>
     <div><h3><span>${esc(t.judul)}</span></h3><p>${esc(t.ringkasan)}</p>${WA.info(t)}</div></a>`;
   WA.barisKajian = t => `<a class="kajian-baris" href="${alamat(t)}" data-kartu><div class="bingkai">${gambar(t.sampul)}</div>

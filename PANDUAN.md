@@ -60,6 +60,29 @@ update public.profil set peran = 'admin', divisi = 'General Coordinator' where u
 
 3. Muat ulang dashboard. Persetujuan berikutnya cukup dari menu **Anggota**.
 
+## 6. Pasang email "akun sudah aktif"
+
+Saat admin menerima pendaftar, dashboard memanggil fungsi `kirim-verifikasi` di Supabase. Fungsi ini mengirim email berisi sapaan, username, cara masuk (Google atau username dan kata sandi), dan hal yang bisa dilakukan sesuai peran.
+
+1. Di akun Gmail komunitas, nyalakan Verifikasi 2 Langkah, lalu buat **Sandi Aplikasi** di myaccount.google.com/apppasswords. Simpan 16 hurufnya.
+2. Supabase > **Edge Functions** > **Secrets**, tambahkan:
+   - `GMAIL_USER` = alamat Gmail komunitas
+   - `GMAIL_APP_PASSWORD` = Sandi Aplikasi tadi
+3. Supabase > **Edge Functions** > **Deploy a new function** > **Via Editor**. Beri nama persis `kirim-verifikasi`, hapus contoh kodenya, tempel seluruh isi `supabase/functions/kirim-verifikasi/index.ts`, lalu **Deploy function**.
+4. Uji: di dashboard > Anggota, klik **Kirim ulang email verifikasi** pada salah satu akun.
+
+Kata sandi pengguna tidak ikut dikirim. Supabase menyimpannya dalam bentuk acak (hash), jadi tidak ada yang bisa membacanya, termasuk admin. Email hanya menyebut "kata sandi yang kamu buat saat mendaftar" dan cara memakai **Lupa kata sandi?**.
+
+Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untuk melihat pesan galatnya. Jangan pernah menaruh Sandi Aplikasi di GitHub.
+
+## 7. Fitur baru di versi ini
+
+- **Pendaftaran lengkap**: nama, panggilan, tempat dan tanggal lahir, jenis kelamin, asal instansi (umum atau perguruan tinggi), HP, email, alamat, foto, Instagram, LinkedIn, username, kata sandi. Daftar kampus diambil dari data PDDikti (September 2024, 6.531 perguruan tinggi). Jurusan berupa saran yang bisa diketik bebas, karena belum ada data jurusan per kampus yang terbuka.
+- **Daftar lewat Google**: akun Google baru diminta melengkapi data di dashboard sebelum diverifikasi admin.
+- **Profil**: klik kotak nama di kiri bawah dashboard untuk melihat, mengubah profil, foto, dan kata sandi.
+- **Kalender**: admin mengisi agenda (merah rapat, kuning kegiatan, warna proyek untuk agenda proyek). Pengurus hanya melihat.
+- **Kajian PDF**: pengurus mengunggah kajian atau policy brief berupa PDF dan mengajukannya. Admin memilih Rilis (langsung tampil di situs) atau Tolak (dengan alasan). PDF bisa dibaca langsung di halaman kajian.
+
 ## Peran dan hak akses
 
 Pendaftar baru berstatus **Menunggu**. Admin menerimanya sebagai **Anggota** atau **Pengurus**. Pengurus wajib punya divisi, sedangkan admin boleh punya divisi.

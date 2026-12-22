@@ -191,10 +191,10 @@ window.WA_CONTOH = {
   tim: [1, 2, 3, 4].map(n => ({ id: "t" + n, nama: "Nama anggota " + n, jabatan: ["General Coordinator", "Strategic Research Officer", "Administrative & Digital Operations", "Forestry & Conservation Hub"][n - 1], foto: "", linkedin: "https://www.linkedin.com/", urutan: n })),
   proyek: [
     { id: "p1", nama: "Aksi penghijauan pesisir (contoh)", deskripsi: "Rehabilitasi pesisir dengan 1.000 bibit mangrove bersama warga dan nelayan.", status: "berjalan", penanggung: "Pengurus contoh", mulai: "2026-12-01", tenggat: "2027-03-31",
-      lokasi: "Desa Mandrajaya, Kabupaten Sukabumi", lat: -7.3936, lng: 106.5427, sdgs: [13, 14, 15, 17], program: "Survei lokasi dan zonasi tanam\nPembibitan bersama kelompok tani\nPenanaman 1.000 bibit\nPemantauan bulanan",
+      warna: "#1F7A4D", lokasi: "Desa Mandrajaya, Kabupaten Sukabumi", lat: -7.3936, lng: 106.5427, sdgs: [13, 14, 15, 17], program: "Survei lokasi dan zonasi tanam\nPembibitan bersama kelompok tani\nPenanaman 1.000 bibit\nPemantauan bulanan",
       pendaftaran_buka: true, formulir: [{ label: "Nomor WhatsApp", jenis: "telepon", wajib: true }, { label: "Asal kampus atau instansi", jenis: "teks", wajib: true }, { label: "Ikut di hari apa?", jenis: "pilihan", wajib: true, opsi: ["Sabtu", "Minggu", "Keduanya"] }, { label: "Motivasi ikut", jenis: "paragraf", wajib: false }] },
     { id: "p2", nama: "Kabar Hutan mingguan (contoh)", deskripsi: "Rangkuman berita kehutanan tiap pekan untuk Instagram dan situs.", status: "berjalan", penanggung: "Admin contoh", mulai: "2026-12-07", tenggat: "2027-06-30",
-      lokasi: "Kampus IPB Dramaga, Bogor", lat: -6.5571, lng: 106.7317, sdgs: [4, 13, 15], program: "Kurasi berita mingguan\nPenulisan naskah\nDesain carousel\nUnggah setiap Senin", pendaftaran_buka: false, formulir: [] },
+      warna: "#2563EB", lokasi: "Kampus IPB Dramaga, Bogor", lat: -6.5571, lng: 106.7317, sdgs: [4, 13, 15], program: "Kurasi berita mingguan\nPenulisan naskah\nDesain carousel\nUnggah setiap Senin", pendaftaran_buka: false, formulir: [] },
     { id: "p3", nama: "Kajian RUU Kehutanan (contoh)", deskripsi: "Policy brief empat pertanyaan untuk pembahasan RUU Kehutanan.", status: "rencana", penanggung: "Pengurus contoh", mulai: "2027-01-15", tenggat: "2027-02-28",
       lokasi: "Jakarta", lat: -6.2088, lng: 106.8456, sdgs: [15, 16], program: "Mengumpulkan naskah RUU\nDiskusi terbatas\nMenulis policy brief", pendaftaran_buka: false, formulir: [] }
   ],
@@ -208,6 +208,12 @@ window.WA_CONTOH = {
     { id: "n1", proyek_id: "p1", penulis: "Pengurus contoh", isi: "Survei selesai. Zona depan cocok untuk api-api, zona belakang untuk bakau.", dibuat: "2026-12-18T09:20:00Z" }
   ],
   pendaftaran: [],
+  agenda: [
+    { id: "ag1", tanggal: "2026-12-23", mulai: "19:30:00", selesai: "21:00:00", judul: "Rapat pengurus bulanan", jenis: "rapat", proyek_id: null, warna: "#D3110B", lokasi: "Google Meet", catatan: "Bahas rencana kegiatan Januari." },
+    { id: "ag2", tanggal: "2026-12-27", mulai: "07:00:00", selesai: "12:00:00", judul: "Penanaman bibit tahap 1", jenis: "proyek", proyek_id: "p1", warna: "", lokasi: "Desa Mandrajaya, Sukabumi", catatan: "" },
+    { id: "ag3", tanggal: "2026-12-30", mulai: "15:00:00", selesai: null, judul: "Diskusi terbuka: RUU Kehutanan", jenis: "kegiatan", proyek_id: null, warna: "#F2C14E", lokasi: "Kampus IPB Dramaga", catatan: "" },
+    { id: "ag4", tanggal: "2027-01-05", mulai: "09:00:00", selesai: null, judul: "Tenggat naskah Kabar Hutan", jenis: "proyek", proyek_id: "p2", warna: "", lokasi: "", catatan: "" }
+  ],
   surat: [
     { id: "s1", nomor: "", perihal: "Undangan narasumber diskusi RUU Kehutanan", tanggal_isi: "2026-12-19", tujuan: "Dekan Fakultas Kehutanan dan Lingkungan IPB", lampiran: true, tanggal_surat: "2027-01-08", catatan: "Butuh tanda tangan General Coordinator.", status: "diajukan", pembuat: "u-pengurus", pengaju: "Pengurus contoh", dibuat: "2026-12-19T02:00:00Z" },
     { id: "s2", nomor: "002/WA/XII/2026", perihal: "Permohonan izin kegiatan penanaman", tanggal_isi: "2026-12-10", tujuan: "Kepala Desa Mandrajaya", lampiran: false, tanggal_surat: "2026-12-12", catatan: "", status: "selesai", pembuat: "u-admin", pengaju: "Admin contoh", dibuat: "2026-12-10T02:00:00Z" }
@@ -221,10 +227,10 @@ window.WA_CONTOH = {
     { id: "m1", nama: "Pengunjung contoh", email: "pengunjung@example.com", isi: "Halo, apakah mahasiswa dari kampus lain boleh ikut menulis?", dibaca: false, dibuat: "2026-12-19T03:10:00Z" }
   ],
   profil: [
-    { id: "u-admin", nama: "Admin contoh", username: "admin", email: "admin@example.com", peran: "admin", divisi: "General Coordinator", dibuat: "2026-12-01T00:00:00Z" },
-    { id: "u-pengurus", nama: "Pengurus contoh", username: "pengurus", email: "pengurus@example.com", peran: "pengurus", divisi: "Strategic Research Officer", dibuat: "2026-12-02T00:00:00Z" },
-    { id: "u-anggota", nama: "Anggota contoh", username: "anggota", email: "anggota@example.com", peran: "anggota", divisi: null, dibuat: "2026-12-03T00:00:00Z" },
-    { id: "u-baru", nama: "", username: "pendaftar", email: "pendaftar@example.com", peran: "menunggu", divisi: null, dibuat: "2026-12-19T00:00:00Z" },
-    { id: "u-baru2", nama: "", username: "calon.pengurus", email: "calon@example.com", peran: "menunggu", divisi: null, dibuat: "2026-12-20T00:00:00Z" }
+    { id: "u-admin", nama: "Admin Contoh", panggilan: "Admin", username: "admin", email: "admin@example.com", peran: "admin", divisi: "General Coordinator", tempat_lahir: "Bogor", tanggal_lahir: "2003-04-10", kelamin: "Laki-laki", instansi_jenis: "pt", kampus: "Institut Pertanian Bogor", jurusan: "Manajemen Hutan", hp: "081234567890", alamat: "Jl. Raya Dramaga, Bogor", foto: "", instagram: "wanaksara.id", linkedin: "wana-aksara", email_terkonfirmasi: true, dibuat: "2026-12-01T00:00:00Z" },
+    { id: "u-pengurus", nama: "Pengurus Contoh", panggilan: "Rina", username: "pengurus", email: "pengurus@example.com", peran: "pengurus", divisi: "Strategic Research Officer", tempat_lahir: "Bandung", tanggal_lahir: "2004-08-21", kelamin: "Perempuan", instansi_jenis: "pt", kampus: "Institut Pertanian Bogor", jurusan: "Silvikultur", hp: "081298765432", alamat: "Babakan Raya, Bogor", foto: "", instagram: "rina.hutan", linkedin: "rina-hutan", email_terkonfirmasi: true, dibuat: "2026-12-02T00:00:00Z" },
+    { id: "u-anggota", nama: "Anggota Contoh", panggilan: "Bima", username: "anggota", email: "anggota@example.com", peran: "anggota", divisi: null, tempat_lahir: "Sukabumi", tanggal_lahir: "2005-01-15", kelamin: "Laki-laki", instansi_jenis: "umum", instansi: "Komunitas Pecinta Alam Sukabumi", hp: "085711112222", alamat: "Desa Mandrajaya, Sukabumi", foto: "", instagram: "bima.alam", linkedin: "bima-alam", email_terkonfirmasi: true, dibuat: "2026-12-03T00:00:00Z" },
+    { id: "u-baru", nama: "Pendaftar Contoh", panggilan: "Sari", username: "pendaftar", email: "pendaftar@example.com", peran: "menunggu", divisi: null, tempat_lahir: "Jakarta", tanggal_lahir: "2005-11-02", kelamin: "Perempuan", instansi_jenis: "pt", kampus: "Universitas Gadjah Mada", jurusan: "Kehutanan", hp: "081311223344", alamat: "Sleman, Yogyakarta", foto: "", instagram: "sari.hijau", linkedin: "sari-hijau", email_terkonfirmasi: true, dibuat: "2026-12-19T00:00:00Z" },
+    { id: "u-baru2", nama: "", username: "calon.google", email: "calon@example.com", peran: "menunggu", divisi: null, email_terkonfirmasi: true, dibuat: "2026-12-20T00:00:00Z" }
   ]
 };

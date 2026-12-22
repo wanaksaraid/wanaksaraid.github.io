@@ -33,11 +33,29 @@
     b.disabled = false;
   });
   kirim($("#form-masuk"), async d => { await WA.akun.masuk(d.identitas, d.sandi); lanjut(); });
-  kirim($("#form-daftar"), async d => {
-    const langsung = await WA.akun.daftar(d.email.trim(), d.username.trim().toLowerCase(), d.sandi);
-    if (langsung) return lanjut();
-    $("#form-daftar").reset();
-    bilang("Akun dibuat. Buka email dari kami dan klik tautan konfirmasinya, lalu masuk. Setelah itu tunggu persetujuan admin.");
+  // Formulir pendaftaran lengkap
+  const fd = $("#form-daftar");
+  $("#isian-daftar").innerHTML = WA.isianDiri({}, { email: true, akun: true });
+  WA.pasangDiri(fd);
+  fd.addEventListener("submit", async e => {
+    e.preventDefault(); kabar.hidden = true;
+    const salah = [...fd.querySelectorAll("input,select,textarea")].find(x => !x.checkValidity());
+    if (salah) { salah.reportValidity(); salah.focus(); return; }
+    const b = fd.querySelector(":scope > .tombol"); b.disabled = true; b.textContent = "Mengirim…";
+    try {
+      const d = WA.ambilDiri(fd, { fotoWajib: true });
+      if (!(await WA.akun.usernameTersedia(d.username))) throw new Error("username");
+      d.foto = await WA.akun.unggahFotoDaftar(fd._foto);
+      await WA.akun.daftar(d);
+      const t = $("#terkirim");
+      t.innerHTML = `<h2>Pendaftaran terkirim</h2><p>Terima kasih, ${WA.esc(d.panggilan)}. Data pendaftaranmu sudah kami terima dan akan diverifikasi oleh admin Wana Aksara Indonesia.</p>
+        <p>Begitu akunmu aktif, kami akan memberi tahu lewat email ke <b>${WA.esc(d.email)}</b>.</p>
+        ${WA.contoh ? "" : "<p>Kami juga mengirim email konfirmasi alamat. Buka email itu dan klik tautannya supaya akunmu bisa dipakai masuk.</p>"}
+        <p><a class="taut" href="./">Kembali ke beranda</a></p>`;
+      t.hidden = false; fd.hidden = true; $(".tab").hidden = $("#google").hidden = $(".atau").hidden = true; $("h1").textContent = "Terima kasih sudah mendaftar";
+      t.focus(); window.scrollTo(0, 0);
+    } catch (x) { bilang(WA.pesanGalat(x), true); kabar.scrollIntoView({ block: "center" }); }
+    b.disabled = false; b.textContent = "Kirim pendaftaran";
   });
   kirim($("#form-sandi"), async d => { await WA.akun.gantiSandi(d.sandi); bilang("Kata sandi baru tersimpan."); setTimeout(lanjut, 900); });
   $("#form-daftar [name=username]").addEventListener("input", e => (e.target.value = e.target.value.toLowerCase().replace(/\s/g, "")));

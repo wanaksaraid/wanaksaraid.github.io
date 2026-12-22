@@ -9,7 +9,7 @@
   WA.cfg = cfg;
   WA.contoh = !(cfg.supabaseUrl && cfg.supabaseKey);
   const PUBLIK = { tulisan: 1, kegiatan: 1, tim: 1 };
-  const KOLOM_RINGAN = "id,jenis,slug,judul,ringkasan,topik,penulis,sampul,tanggal,status,pembuat";
+  const KOLOM_RINGAN = "id,jenis,slug,judul,ringkasan,topik,penulis,sampul,berkas,tanggal,status,pembuat,catatan_admin";
 
   const urutkan = (baris, o) => {
     let r = baris.filter(b => Object.entries(o.saring || {}).every(([k, v]) => b[k] === v));
@@ -30,6 +30,7 @@
     if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return "Database tidak bisa dihubungi. Periksa internet, atau buka Supabase untuk memastikan proyek tidak dijeda.";
     if (/row-level security|permission denied/i.test(m)) return "Akunmu tidak punya izin untuk tindakan ini.";
     if (/duplicate key.*slug/i.test(m)) return "Alamat tulisan (slug) sudah dipakai. Ubah judul atau slug-nya.";
+    if (/Edge Function|function was not found|FunctionsFetch|FunctionsHttp/i.test(m)) return "Fungsi pengirim email belum dipasang di Supabase. Lihat PANDUAN.md bagian email verifikasi.";
     if (/rate limit/i.test(m)) return "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.";
     return m;
   };
@@ -37,7 +38,7 @@
 
   /* ---------- Mode contoh ---------- */
   function buatContoh() {
-    const KUNCI = "wa-contoh-v4", SESI = "wa-contoh-sesi";
+    const KUNCI = "wa-contoh-v5", SESI = "wa-contoh-sesi";
     const baru = () => JSON.parse(JSON.stringify({ ...window.WA_AWAL, ...window.WA_CONTOH }));
     let memori = null;
     const baca = () => {
@@ -94,6 +95,8 @@
         async kirimPesan(p) { const d = baca(); d.pesan.push({ id: "x" + Date.now(), ...p, dibaca: false, dibuat: new Date().toISOString() }); tulis(); },
         async unggah(blob) { return await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); }); },
         async unggahSurat(berkas) { return await this.unggah(berkas); },
+        async unggahFoto(blob) { return await this.unggah(blob); },
+        async kirimVerifikasi() { return { contoh: true }; },
         async tautanSurat(jalur) { return jalur; }
       },
       akun: {
@@ -104,14 +107,15 @@
           if (!p) throw new Error("Invalid login credentials");
           sesi = p.id; try { localStorage.setItem(SESI, sesi); } catch (e) {}
         },
-        async daftar(email, username) {
-          const d = baca();
-          if (d.profil.some(x => x.username === username)) throw new Error("username");
-          if (d.profil.some(x => x.email === email.toLowerCase())) throw new Error("User already registered");
-          const p = { id: "u-" + Date.now(), nama: "", username, email: email.toLowerCase(), peran: "menunggu", divisi: null, dibuat: new Date().toISOString() };
-          d.profil.push(p); tulis(); sesi = p.id; try { localStorage.setItem(SESI, sesi); } catch (e) {}
-          return true;
+        async daftar(isi) {
+          const d = baca(), { sandi, ...p } = isi;
+          if (d.profil.some(x => x.username === p.username)) throw new Error("username");
+          if (d.profil.some(x => x.email === p.email.toLowerCase())) throw new Error("User already registered");
+          d.profil.push({ ...p, id: "u-" + Date.now(), email: p.email.toLowerCase(), peran: "menunggu", divisi: null, email_terkonfirmasi: true, dibuat: new Date().toISOString() }); tulis();
+          return false;
         },
+        async unggahFotoDaftar(blob) { return await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); }); },
+        async gantiEmail() { throw new Error("Email hanya bisa diganti setelah database tersambung."); },
         async google() { throw new Error("Masuk dengan Google aktif setelah database tersambung."); },
         async lupa() { throw new Error("Atur ulang kata sandi aktif setelah database tersambung."); },
         async usernameTersedia(u) { return /^[a-z0-9_.]{3,30}$/.test(u) && !baca().profil.some(p => p.username === u); },
@@ -177,6 +181,18 @@
           await jalan(sb.storage.from("surat").upload(jalur, berkas, { contentType: berkas.type || "application/pdf" }));
           return jalur;
         },
+        async unggahFoto(blob) {
+          const { data: u } = await sb.auth.getUser();
+          const jalur = `profil/${u.user.id}/${Date.now()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
+          await jalan(sb.storage.from("foto").upload(jalur, blob, { contentType: blob.type, cacheControl: "31536000" }));
+          return sb.storage.from("foto").getPublicUrl(jalur).data.publicUrl;
+        },
+        // Email "akun sudah diverifikasi", dikirim lewat Edge Function kirim-verifikasi
+        async kirimVerifikasi(id) {
+          const { data, error } = await sb.functions.invoke("kirim-verifikasi", { body: { id } });
+          if (error) { let m = error.message; try { m = (await error.context.json()).pesan || m; } catch (e) {} throw new Error(m); }
+          return data;
+        },
         async tautanSurat(jalur, nama) { return (await jalan(sb.storage.from("surat").createSignedUrl(jalur, 300, { download: nama || true }))).signedUrl; },
         async unggah(blob, nama) {
           const eks = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "application/pdf": "pdf" }[blob.type] || "bin";
@@ -201,12 +217,20 @@
           }
           await jalan(sb.auth.signInWithPassword({ email, password: sandi }));
         },
-        async daftar(email, username, sandi) {
-          if (!(await jalan(sb.rpc("username_tersedia", { nama_pengguna: username })))) throw new Error("username");
-          const d = await jalan(sb.auth.signUp({ email, password: sandi, options: { data: { username }, emailRedirectTo: halaman("masuk") } }));
+        // Data diri ikut dikirim saat daftar, lalu database menyalinnya ke profil
+        async daftar(isi) {
+          const { email, sandi, ...meta } = isi;
+          if (!(await jalan(sb.rpc("username_tersedia", { nama_pengguna: meta.username })))) throw new Error("username");
+          const d = await jalan(sb.auth.signUp({ email, password: sandi, options: { data: meta, emailRedirectTo: halaman("masuk") } }));
           if (d.user && d.user.identities && !d.user.identities.length) throw new Error("User already registered");
           return !!d.session;
         },
+        async unggahFotoDaftar(blob) {
+          const jalur = `daftar/${crypto.randomUUID()}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
+          await jalan(sb.storage.from("foto").upload(jalur, blob, { contentType: blob.type, cacheControl: "31536000" }));
+          return sb.storage.from("foto").getPublicUrl(jalur).data.publicUrl;
+        },
+        async gantiEmail(email) { await jalan(sb.auth.updateUser({ email }, { emailRedirectTo: halaman("dashboard") })); },
         async google() { await jalan(sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: halaman("masuk") } })); },
         async lupa(email) { await jalan(sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: halaman("masuk") })); },
         async usernameTersedia(u) { return await jalan(sb.rpc("username_tersedia", { nama_pengguna: u })); },
@@ -221,7 +245,7 @@
 
   /* ---------- Alat bantu ---------- */
   WA.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  WA.url = u => { u = String(u || "").trim(); return /^(https?:\/\/|aset\/|data:image\/(webp|png|jpeg);)/i.test(u) ? WA.esc(u) : ""; };
+  WA.url = u => { u = String(u || "").trim(); return /^(https?:\/\/|aset\/|data:image\/(webp|png|jpeg);|data:application\/pdf;)/i.test(u) ? WA.esc(u) : ""; };
   WA.tgl = (t, pendek) => {
     if (!t) return "";
     const d = new Date(String(t).length === 10 ? t + "T00:00:00" : t);

@@ -13,7 +13,7 @@
 <link rel="icon" href="aset/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="aset/ikon-180.png">
 <link rel="preload" href="aset/font/jakarta.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/gaya.css?v=202612212020">
+<link rel="stylesheet" href="css/gaya.css?v=202612220935">
 </head>
 <body data-halaman="masuk">
 <main class="masuk-halaman">
@@ -31,13 +31,12 @@
       <button class="tombol">Masuk</button>
       <button class="tautan-polos" type="button" id="lupa">Lupa kata sandi?</button>
     </form>
-    <form class="borang" id="form-daftar" hidden>
-      <label>Email<input name="email" type="email" required autocomplete="email"></label>
-      <label>Username<input name="username" required minlength="3" maxlength="30" pattern="[a-z0-9_.]{3,30}" autocomplete="username" autocapitalize="none" spellcheck="false"><small>3 sampai 30 huruf kecil, angka, titik, atau garis bawah. Bisa dipakai untuk masuk.</small></label>
-      <label>Kata sandi, minimal 8 karakter<input name="sandi" type="password" required minlength="8" autocomplete="new-password"></label>
-      <button class="tombol">Daftar</button>
-      <p class="samar">Setelah daftar, admin akan menyetujui akunmu sebagai anggota atau pengurus.</p>
+    <form class="borang" id="form-daftar" hidden novalidate>
+      <div id="isian-daftar" class="borang"></div>
+      <button class="tombol">Kirim pendaftaran</button>
+      <p class="samar">Setelah dikirim, admin akan memverifikasi datamu dan menetapkan akunmu sebagai anggota atau pengurus. Kabar verifikasi dikirim ke emailmu.</p>
     </form>
+    <section class="terkirim" id="terkirim" hidden tabindex="-1"></section>
     <form class="borang" id="form-sandi" hidden>
       <p>Buat kata sandi baru untuk akunmu.</p>
       <label>Kata sandi baru, minimal 8 karakter<input name="sandi" type="password" required minlength="8" autocomplete="new-password"></label>
@@ -45,10 +44,11 @@
     </form>
     <p class="kabar" id="kabar" role="status" hidden></p>
   </div></main>
-<script src="js/config.js?v=202612212020"></script>
-<script src="js/konten-awal.js?v=202612212020"></script>
-<script src="vendor/supabase.js?v=202612212020"></script>
-<script src="js/data.js?v=202612212020"></script>
-<script src="js/masuk.js?v=202612212020"></script>
+<script src="js/config.js?v=202612220935"></script>
+<script src="js/konten-awal.js?v=202612220935"></script>
+<script src="vendor/supabase.js?v=202612220935"></script>
+<script src="js/data.js?v=202612220935"></script>
+<script src="js/anggota.js?v=202612220935"></script>
+<script src="js/masuk.js?v=202612220935"></script>
 </body>
 </html>

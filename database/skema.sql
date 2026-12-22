@@ -117,6 +117,29 @@ create table if not exists public.pesan (
   dibuat timestamptz not null default now()
 );
 
+-- ---------- Tambahan: data diri anggota ----------
+alter table public.profil add column if not exists panggilan text not null default '';
+alter table public.profil add column if not exists tempat_lahir text not null default '';
+alter table public.profil add column if not exists tanggal_lahir date;
+alter table public.profil add column if not exists kelamin text not null default '';
+alter table public.profil add column if not exists instansi_jenis text not null default '';
+alter table public.profil add column if not exists instansi text not null default '';
+alter table public.profil add column if not exists kampus text not null default '';
+alter table public.profil add column if not exists jurusan text not null default '';
+alter table public.profil add column if not exists hp text not null default '';
+alter table public.profil add column if not exists alamat text not null default '';
+alter table public.profil add column if not exists foto text not null default '';
+alter table public.profil add column if not exists instagram text not null default '';
+alter table public.profil add column if not exists linkedin text not null default '';
+alter table public.profil add column if not exists email_terkonfirmasi boolean not null default false;
+alter table public.profil drop constraint if exists profil_data_check;
+alter table public.profil add constraint profil_data_check check (
+  kelamin in ('','Laki-laki','Perempuan') and instansi_jenis in ('','umum','pt')
+  and char_length(panggilan) <= 40 and char_length(tempat_lahir) <= 80 and char_length(alamat) <= 500
+  and char_length(instansi) <= 200 and char_length(kampus) <= 200 and char_length(jurusan) <= 200
+  and hp ~ '^[0-9+ -]{0,20}$' and instagram ~ '^[A-Za-z0-9._]{0,30}$' and linkedin ~ '^[A-Za-z0-9_-]{0,100}$'
+  and (foto = '' or foto like 'https://%' or foto like 'data:image/%'));
+
 -- ---------- Tambahan: detail proyek, tugas per orang, pendaftaran, COPM ----------
 alter table public.proyek add column if not exists lokasi text not null default '';
 alter table public.proyek add column if not exists lat double precision;
@@ -186,6 +209,28 @@ create table if not exists public.desain (
   dibuat timestamptz not null default now()
 );
 
+alter table public.tulisan add column if not exists catatan_admin text not null default '';
+alter table public.tulisan drop constraint if exists tulisan_status_check;
+alter table public.tulisan add constraint tulisan_status_check check (status in ('draf','diajukan','ditolak','terbit'));
+
+alter table public.proyek add column if not exists warna text not null default '';
+
+create table if not exists public.agenda (
+  id uuid primary key default gen_random_uuid(),
+  tanggal date not null,
+  mulai time,
+  selesai time,
+  judul text not null check (char_length(judul) between 1 and 200),
+  jenis text not null default 'rapat' check (jenis in ('rapat','kegiatan','proyek')),
+  proyek_id uuid references public.proyek(id) on delete set null,
+  warna text not null default '' check (warna = '' or warna ~ '^#[0-9A-Fa-f]{6}$'),
+  lokasi text not null default '',
+  catatan text not null default '',
+  pembuat uuid default auth.uid() references public.profil(id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create index if not exists agenda_tanggal on public.agenda (tanggal);
+
 create index if not exists tulisan_terbit on public.tulisan (jenis, status, tanggal desc);
 create index if not exists tugas_proyek on public.tugas (proyek_id);
 create index if not exists catatan_proyek on public.catatan (proyek_id);
@@ -211,21 +256,51 @@ begin
 end $$;
 
 -- Setiap pendaftar baru (email atau Google) otomatis punya profil berstatus "menunggu".
+create or replace function public.teks_meta(m jsonb, k text, n int) returns text
+language sql immutable set search_path = '' as
+$$ select left(trim(coalesce(m->>k, '')), n) $$;
+
 create or replace function public.buat_profil() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb); tl date; ft text;
 begin
-  insert into public.profil (id, nama, email, username)
+  begin tl := nullif(m->>'tanggal_lahir', '')::date; exception when others then tl := null; end;
+  ft := public.teks_meta(m, 'foto', 500);
+  if ft not like '%/storage/v1/object/public/foto/daftar/%' then ft := ''; end if;
+  insert into public.profil (id, nama, email, username, panggilan, tempat_lahir, tanggal_lahir, kelamin,
+    instansi_jenis, instansi, kampus, jurusan, hp, alamat, foto, instagram, linkedin, email_terkonfirmasi)
   values (new.id,
     left(coalesce(nullif(m->>'nama', ''), m->>'full_name', m->>'name', ''), 120),
     new.email,
-    public.buat_username(m->>'username', new.email))
+    public.buat_username(m->>'username', new.email),
+    public.teks_meta(m, 'panggilan', 40), public.teks_meta(m, 'tempat_lahir', 80), tl,
+    case when m->>'kelamin' in ('Laki-laki','Perempuan') then m->>'kelamin' else '' end,
+    case when m->>'instansi_jenis' in ('umum','pt') then m->>'instansi_jenis' else '' end,
+    public.teks_meta(m, 'instansi', 200), public.teks_meta(m, 'kampus', 200), public.teks_meta(m, 'jurusan', 200),
+    case when m->>'hp' ~ '^[0-9+ -]{6,20}$' then m->>'hp' else '' end,
+    public.teks_meta(m, 'alamat', 500), ft,
+    case when m->>'instagram' ~ '^[A-Za-z0-9._]{1,30}$' then m->>'instagram' else '' end,
+    case when m->>'linkedin' ~ '^[A-Za-z0-9_-]{1,100}$' then m->>'linkedin' else '' end,
+    new.email_confirmed_at is not null)
   on conflict (id) do nothing;
   return new;
 end $$;
 drop trigger if exists saat_pengguna_baru on auth.users;
 create trigger saat_pengguna_baru after insert on auth.users
 for each row execute function public.buat_profil();
+
+-- Email dan status konfirmasinya ikut diperbarui di profil
+create or replace function public.sinkron_email() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.profil set email = new.email, email_terkonfirmasi = new.email_confirmed_at is not null
+  where id = new.id and (email is distinct from new.email or email_terkonfirmasi <> (new.email_confirmed_at is not null));
+  return new;
+end $$;
+drop trigger if exists saat_email_berubah on auth.users;
+create trigger saat_email_berubah after update of email, email_confirmed_at on auth.users
+for each row execute function public.sinkron_email();
+update public.profil p set email_terkonfirmasi = u.email_confirmed_at is not null from auth.users u where u.id = p.id;
 
 -- Profil lama tanpa username diberi username otomatis
 update public.profil set username = public.buat_username(null, email) where username is null;
@@ -237,8 +312,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   new.username := lower(trim(new.username));
   if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin'
-     and (new.peran, new.divisi, new.email, new.id, new.dibuat)
-         is distinct from (old.peran, old.divisi, old.email, old.id, old.dibuat) then
+     and (new.peran, new.divisi, new.email, new.id, new.dibuat, new.email_terkonfirmasi)
+         is distinct from (old.peran, old.divisi, old.email, old.id, old.dibuat, old.email_terkonfirmasi) then
     raise exception 'Hanya admin yang boleh mengubah peran dan divisi.';
   end if;
   if new.peran not in ('pengurus','admin') then new.divisi := null; end if;
@@ -395,29 +470,45 @@ drop trigger if exists jaga_desain on public.desain;
 create trigger jaga_desain before insert or update on public.desain
 for each row execute function public.jaga_desain();
 
+-- Tulisan: catatan penolakan hanya diisi admin
+create or replace function public.jaga_tulisan() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin' then
+    if tg_op = 'INSERT' then new.catatan_admin := ''; new.pembuat := auth.uid();
+    else new.catatan_admin := old.catatan_admin; new.pembuat := old.pembuat; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists jaga_tulisan on public.tulisan;
+create trigger jaga_tulisan before insert or update on public.tulisan
+for each row execute function public.jaga_tulisan();
+
 -- ---------- Izin akses API ----------
 -- Sejak 2026 Supabase tidak lagi membuka tabel baru secara otomatis,
 -- jadi izinnya harus ditulis. Aturan RLS di bawah tetap membatasi barisnya.
 grant usage on schema public to anon, authenticated;
 revoke all on public.profil, public.tulisan, public.kegiatan, public.tim,
   public.proyek, public.tugas, public.catatan, public.pesan from anon, authenticated;
-revoke all on public.pendaftaran, public.surat, public.desain from anon, authenticated;
+revoke all on public.pendaftaran, public.surat, public.desain, public.agenda from anon, authenticated;
 grant select on public.tulisan, public.kegiatan, public.tim to anon, authenticated;
 grant insert (nama, email, isi) on public.pesan to anon, authenticated;
 grant insert, update, delete on public.tulisan, public.kegiatan, public.tim to authenticated;
 grant select, insert, update, delete on public.proyek, public.tugas, public.catatan to authenticated;
 grant select, delete on public.pesan to authenticated;
 grant update (dibaca) on public.pesan to authenticated;
-grant select, insert, update, delete on public.pendaftaran, public.surat, public.desain to authenticated;
-revoke all on public.pendaftaran, public.surat, public.desain from anon;
+grant select, insert, update, delete on public.pendaftaran, public.surat, public.desain, public.agenda to authenticated;
+revoke all on public.pendaftaran, public.surat, public.desain, public.agenda from anon;
 grant select on public.profil to authenticated;
-grant update (nama, username, peran, divisi) on public.profil to authenticated;
+grant update (nama, username, peran, divisi, panggilan, tempat_lahir, tanggal_lahir, kelamin, instansi_jenis,
+  instansi, kampus, jurusan, hp, alamat, foto, instagram, linkedin) on public.profil to authenticated;
 revoke execute on function public.peran_saya(), public.buat_username(text, text), public.buat_profil(),
   public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text) from public, anon;
 grant execute on function public.peran_saya() to anon, authenticated;
 grant execute on function public.email_untuk_masuk(text), public.username_tersedia(text) to anon, authenticated;
 revoke execute on function public.nama_profil(uuid), public.daftar_pengurus(), public.ringkasan_tugas(),
-  public.jaga_tugas(), public.jaga_pendaftaran(), public.jaga_surat(), public.jaga_desain() from public, anon;
+  public.jaga_tugas(), public.jaga_pendaftaran(), public.jaga_surat(), public.jaga_desain(),
+  public.jaga_tulisan(), public.sinkron_email(), public.teks_meta(jsonb, text, int) from public, anon;
 grant execute on function public.daftar_pengurus(), public.ringkasan_tugas() to authenticated;
 
 -- ---------- Row Level Security ----------
@@ -432,6 +523,7 @@ alter table public.pesan enable row level security;
 alter table public.pendaftaran enable row level security;
 alter table public.surat enable row level security;
 alter table public.desain enable row level security;
+alter table public.agenda enable row level security;
 
 do $$ declare p record; begin
   for p in select policyname, tablename from pg_policies
@@ -549,6 +641,12 @@ create policy wa_catatan_hapus on public.catatan for delete to authenticated
   using ((select public.peran_saya()) = 'admin'
          or (pembuat = (select auth.uid()) and (select public.peran_saya()) = 'pengurus'));
 
+-- Kalender kegiatan: pengurus melihat, admin mengelola
+create policy wa_agenda_lihat on public.agenda for select to authenticated
+  using ((select public.peran_saya()) in ('pengurus','admin'));
+create policy wa_agenda_kelola on public.agenda for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+
 -- Pesan kontak: siapa pun boleh mengirim, hanya admin yang membaca
 create policy wa_pesan_kirim on public.pesan for insert to anon, authenticated with check (true);
 create policy wa_pesan_lihat on public.pesan for select to authenticated using ((select public.peran_saya()) = 'admin');
@@ -584,6 +682,22 @@ create policy wa_surat_unduh on storage.objects for select to authenticated
 drop policy if exists wa_surat_berkas_hapus on storage.objects;
 create policy wa_surat_berkas_hapus on storage.objects for delete to authenticated
   using (bucket_id = 'surat' and (select public.peran_saya()) = 'admin');
+
+-- Foto profil: pendaftar boleh mengunggah ke folder daftar/, anggota ke foldernya sendiri
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('foto', 'foto', true, 2097152, array['image/webp','image/jpeg','image/png'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists wa_foto_daftar on storage.objects;
+create policy wa_foto_daftar on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'foto' and name like 'daftar/%');
+drop policy if exists wa_foto_profil on storage.objects;
+create policy wa_foto_profil on storage.objects for insert to authenticated
+  with check (bucket_id = 'foto' and name like 'profil/' || (select auth.uid())::text || '/%');
+drop policy if exists wa_foto_hapus on storage.objects;
+create policy wa_foto_hapus on storage.objects for delete to authenticated
+  using (bucket_id = 'foto' and ((select public.peran_saya()) = 'admin'
+    or name like 'profil/' || (select auth.uid())::text || '/%'));
 
 -- ---------- Konten awal ----------
 -- Diisi hanya kalau tabel tulisan masih kosong, supaya konten yang sudah dihapus tidak muncul lagi
