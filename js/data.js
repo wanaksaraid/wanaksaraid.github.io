@@ -83,6 +83,7 @@
         },
         async rpc(nama, arg) {
           const d = baca();
+          if (nama === "konfirmasi_email") return null;
           if (nama === "hapus_akun") { d.profil = d.profil.filter(p => p.id !== arg.target); tulis(); return null; }
           if (nama === "daftar_pengurus") return d.profil.filter(p => ["pengurus", "admin"].includes(p.peran)).map(p => ({ id: p.id, nama: p.nama || "@" + p.username, username: p.username, divisi: p.divisi }));
           if (nama === "ringkasan_tugas") return [...new Set(d.tugas.map(x => x.proyek_id))].map(id => { const r = d.tugas.filter(x => x.proyek_id === id); return { proyek_id: id, total: r.length, selesai: r.filter(x => x.status === "selesai").length }; });
@@ -223,9 +224,21 @@
           let email = identitas.trim();
           if (!email.includes("@")) {
             email = await jalan(sb.rpc("email_untuk_masuk", { nama_pengguna: email }));
-            if (!email) throw new Error("Invalid login credentials");
+            if (!email) { const g = new Error(`Username "${identitas.trim()}" tidak ditemukan. Periksa ejaannya (username memakai huruf kecil), atau masuk memakai email.`); g.dariFungsi = true; throw g; }
           }
-          await jalan(sb.auth.signInWithPassword({ email, password: sandi }));
+          const { error } = await sb.auth.signInWithPassword({ email, password: sandi });
+          if (!error) return;
+          if (/Invalid login/i.test(error.message)) {
+            let h = ""; try { h = await jalan(sb.rpc("cek_masuk", { nama_pengguna: identitas })); } catch (e) {}
+            const PESAN = {
+              tidak_ada: "Username atau email itu tidak ditemukan. Periksa ejaannya (username memakai huruf kecil), atau daftar dulu.",
+              tanpa_sandi: "Akun ini dibuat lewat Google dan belum punya kata sandi. Klik Lanjutkan dengan Google. Kalau ingin bisa masuk pakai username, buat kata sandi di dashboard: klik kotak namamu di kiri bawah, lalu Ganti kata sandi.",
+              belum_konfirmasi: "Email akun ini belum dikonfirmasi. Buka email konfirmasi dari kami dan klik tautannya. Kalau emailnya tidak datang, minta admin mengonfirmasi akunmu.",
+              ada: "Kata sandi salah. Perhatikan huruf besar dan kecil, pakai ikon mata untuk mengecek ketikanmu, atau klik Lupa kata sandi."
+            };
+            if (PESAN[h]) { const g = new Error(PESAN[h]); g.dariFungsi = true; throw g; }
+          }
+          throw error;
         },
         // Data diri ikut dikirim saat daftar, lalu database menyalinnya ke profil
         async daftar(isi) {

@@ -350,6 +350,27 @@ create or replace function public.email_untuk_masuk(nama_pengguna text) returns 
 language sql stable security definer set search_path = '' as
 $$ select email from public.profil where username = lower(trim(nama_pengguna)) limit 1 $$;
 
+-- Saat masuk gagal: beri tahu sebabnya (akun tidak ada, belum konfirmasi email, atau akun Google tanpa kata sandi)
+create or replace function public.cek_masuk(nama_pengguna text) returns text
+language sql stable security definer set search_path = '' as $$
+  select case when u.id is null then 'tidak_ada'
+    when coalesce(u.encrypted_password, '') = '' then 'tanpa_sandi'
+    when u.email_confirmed_at is null then 'belum_konfirmasi'
+    else 'ada' end
+  from (select 1) x
+  left join auth.users u on u.id = (select p.id from public.profil p where p.username = lower(trim(nama_pengguna)) limit 1)
+    or lower(u.email) = lower(trim(nama_pengguna))
+  limit 1
+$$;
+
+-- Admin bisa mengonfirmasi email pengguna secara manual (kalau email konfirmasi tidak sampai)
+create or replace function public.konfirmasi_email(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(public.peran_saya(), '') <> 'admin' then raise exception 'Hanya admin yang boleh mengonfirmasi email.'; end if;
+  update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = target;
+end $$;
+
 -- Admin menghapus akun sepenuhnya (akun login + profil), supaya emailnya bisa dipakai daftar lagi.
 -- Akun admin dan akun sendiri tidak bisa dihapus.
 create or replace function public.hapus_akun(target uuid) returns void
@@ -534,8 +555,9 @@ grant select on public.profil to authenticated;
 grant update (nama, username, peran, divisi, panggilan, tempat_lahir, tanggal_lahir, kelamin, instansi_jenis,
   instansi, kampus, jurusan, hp, alamat, foto, instagram, linkedin) on public.profil to authenticated;
 revoke execute on function public.peran_saya(), public.buat_username(text, text), public.buat_profil(),
-  public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text), public.hapus_akun(uuid) from public, anon;
-grant execute on function public.hapus_akun(uuid) to authenticated;
+  public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text), public.hapus_akun(uuid), public.cek_masuk(text), public.konfirmasi_email(uuid) from public, anon;
+grant execute on function public.hapus_akun(uuid), public.konfirmasi_email(uuid) to authenticated;
+grant execute on function public.cek_masuk(text) to anon, authenticated;
 grant execute on function public.peran_saya() to anon, authenticated;
 grant execute on function public.email_untuk_masuk(text), public.username_tersedia(text) to anon, authenticated;
 revoke execute on function public.nama_profil(uuid), public.daftar_pengurus(), public.ringkasan_tugas(),

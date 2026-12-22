@@ -389,8 +389,14 @@
         ${baris("Instagram", p.instagram ? `<a href="${WA.tautanIG(p.instagram)}" target="_blank" rel="noopener">@${esc(p.instagram)}</a>` : "")}${baris("LinkedIn", p.linkedin ? `<a href="${WA.tautanLI(p.linkedin)}" target="_blank" rel="noopener">${esc(p.linkedin)}</a>` : "")}
         ${baris("Terdaftar", tgl(p.dibuat))}</dl>
       ${milikku && !WA.dataLengkap(p) ? '<p class="kabar">Beberapa data profilmu belum diisi. Klik Ubah profil untuk melengkapinya.</p>' : ""}
-      <div class="kaki-dialog">${milikku ? '<button type="button" class="tombol polos" data-sandi>Ganti kata sandi</button><button type="button" class="tombol polos" data-ubah-profil>Ubah profil</button>' : ""}${admin && !milikku && p.peran !== "admin" ? '<button type="button" class="tombol bahaya" data-hapus-akun>Hapus akun</button>' : ""}<button class="tombol">Tutup</button></div></form>`;
+      <div class="kaki-dialog">${milikku ? '<button type="button" class="tombol polos" data-sandi>Ganti kata sandi</button><button type="button" class="tombol polos" data-ubah-profil>Ubah profil</button>' : ""}${admin && !milikku && p.peran !== "admin" ? '<button type="button" class="tombol bahaya" data-hapus-akun>Hapus akun</button>' : ""}${admin && !WA.contoh && p.email_terkonfirmasi === false ? '<button type="button" class="tombol polos" data-konfirmasi>Konfirmasi email</button>' : ""}<button class="tombol">Tutup</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+    const kf = d.querySelector("[data-konfirmasi]");
+    if (kf) kf.onclick = async () => {
+      d.close();
+      if (!(await tanya("Konfirmasi email ini secara manual?", `Pakai ini kalau email konfirmasi tidak sampai ke ${p.email}. Pastikan email itu memang milik ${p.nama || "@" + p.username}.`, "Konfirmasi"))) return;
+      if ((await coba(() => data.rpc("konfirmasi_email", { target: p.id }))) !== false) { sapa("Email dikonfirmasi. Akun ini sekarang bisa masuk dengan kata sandinya."); buka(); }
+    };
     const ha = d.querySelector("[data-hapus-akun]");
     if (ha) ha.onclick = async () => {
       d.close();
