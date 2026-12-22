@@ -22,7 +22,7 @@
   const terjemah = e => {
     const m = (e && e.message) || String(e);
     if (/Invalid login/i.test(m)) return "Email/username atau kata sandi tidak cocok.";
-    if (/already registered/i.test(m)) return "Email ini sudah terdaftar. Silakan masuk.";
+    if (/already registered/i.test(m)) return "Email ini sudah punya akun. Coba tab Masuk, atau klik Lupa kata sandi. Kalau dulu pernah mencoba masuk dengan Google memakai email ini, pakai tombol Google. Kalau tetap tidak bisa, minta admin menghapus akun lama itu.";
     if (/not confirmed/i.test(m)) return "Email belum dikonfirmasi. Buka email dari kami dan klik tautan konfirmasinya, lalu masuk lagi.";
     if (/saving new user|username/i.test(m)) return "Username itu sudah dipakai atau tidak valid. Pakai 3 sampai 30 huruf kecil, angka, titik, atau garis bawah.";
     if (/provider is not enabled|Unsupported provider/i.test(m)) return "Masuk dengan Google belum diaktifkan admin di Supabase.";
@@ -81,8 +81,9 @@
           if (lama) d[t][i] = hasil; else d[t].push(hasil);
           tulis(); return hasil;
         },
-        async rpc(nama) {
+        async rpc(nama, arg) {
           const d = baca();
+          if (nama === "hapus_akun") { d.profil = d.profil.filter(p => p.id !== arg.target); tulis(); return null; }
           if (nama === "daftar_pengurus") return d.profil.filter(p => ["pengurus", "admin"].includes(p.peran)).map(p => ({ id: p.id, nama: p.nama || "@" + p.username, username: p.username, divisi: p.divisi }));
           if (nama === "ringkasan_tugas") return [...new Set(d.tugas.map(x => x.proyek_id))].map(id => { const r = d.tugas.filter(x => x.proyek_id === id); return { proyek_id: id, total: r.length, selesai: r.filter(x => x.status === "selesai").length }; });
           return [];
@@ -253,4 +254,22 @@
   };
   WA.markdown = t => window.DOMPurify.sanitize(window.marked.parse(String(t || ""), { gfm: true, breaks: false }), { FORBID_TAGS: ["style", "form", "input", "button"], FORBID_ATTR: ["style"] });
   WA.slug = s => String(s).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+})();
+
+/* Tombol mata untuk melihat atau menyembunyikan kata sandi, di semua isian kata sandi */
+(function () {
+  const MATA = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const TUTUP = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.7 8.5 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+  const pasang = i => {
+    if (i.dataset.mata) return; i.dataset.mata = "1";
+    const w = document.createElement("span"); w.className = "isian-sandi";
+    i.parentNode.insertBefore(w, i); w.append(i);
+    const b = document.createElement("button"); b.type = "button"; b.className = "mata";
+    const set = lihat => { i.type = lihat ? "text" : "password"; b.innerHTML = lihat ? TUTUP : MATA; b.setAttribute("aria-label", lihat ? "Sembunyikan kata sandi" : "Lihat kata sandi"); b.setAttribute("aria-pressed", lihat); };
+    b.onclick = () => { const pos = i.selectionStart; set(i.type === "password"); i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} };
+    set(false); w.append(b);
+  };
+  const cari = akar => akar.querySelectorAll && akar.querySelectorAll('input[type="password"]:not([data-mata])').forEach(pasang);
+  const mulai = () => { cari(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(cari))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mulai); else mulai();
 })();

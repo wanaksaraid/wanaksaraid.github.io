@@ -196,6 +196,8 @@
       if (tabel === "tulisan") { isi.slug = WA.slug(isi.slug || isi.judul) || "tulisan-" + Date.now(); isi.jenis = b.jenis; if (!admin && isi.status === "terbit") isi.status = "draf"; if (!admin && isi.status === "ditolak") isi.status = "draf"; if (isi.status !== "draf" && !isi.isi.trim() && !isi.berkas) return sapa(b.jenis === "kajian" ? "Isi kajian masih kosong. Tulis isinya atau unggah berkas PDF." : "Isi tulisan masih kosong.", true); }
       if (tabel === "agenda") {
         const [j, pid] = (isi.kategori || "rapat").split(":"); delete isi.kategori;
+        isi.sampai = isi.sampai && isi.sampai !== isi.tanggal ? isi.sampai : null;
+        if (isi.sampai && isi.sampai < isi.tanggal) return sapa("Tanggal selesai lebih awal dari tanggal mulai.", true);
         isi.jenis = j; isi.proyek_id = pid || null; isi.warna = j === "proyek" && petaProyek[pid] ? warnaProyek(petaProyek[pid]) : WARNA_TETAP[j] || "";
       }
       if (b.proyek_id && tabel !== "agenda") isi.proyek_id = b.proyek_id;
@@ -387,8 +389,14 @@
         ${baris("Instagram", p.instagram ? `<a href="${WA.tautanIG(p.instagram)}" target="_blank" rel="noopener">@${esc(p.instagram)}</a>` : "")}${baris("LinkedIn", p.linkedin ? `<a href="${WA.tautanLI(p.linkedin)}" target="_blank" rel="noopener">${esc(p.linkedin)}</a>` : "")}
         ${baris("Terdaftar", tgl(p.dibuat))}</dl>
       ${milikku && !WA.dataLengkap(p) ? '<p class="kabar">Beberapa data profilmu belum diisi. Klik Ubah profil untuk melengkapinya.</p>' : ""}
-      <div class="kaki-dialog">${milikku ? '<button type="button" class="tombol polos" data-sandi>Ganti kata sandi</button><button type="button" class="tombol polos" data-ubah-profil>Ubah profil</button>' : ""}<button class="tombol">Tutup</button></div></form>`;
+      <div class="kaki-dialog">${milikku ? '<button type="button" class="tombol polos" data-sandi>Ganti kata sandi</button><button type="button" class="tombol polos" data-ubah-profil>Ubah profil</button>' : ""}${admin && !milikku && p.peran !== "admin" ? '<button type="button" class="tombol bahaya" data-hapus-akun>Hapus akun</button>' : ""}<button class="tombol">Tutup</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+    const ha = d.querySelector("[data-hapus-akun]");
+    if (ha) ha.onclick = async () => {
+      d.close();
+      if (!(await tanya("Hapus akun ini selamanya?", `Akun ${p.nama || "@" + p.username} (${p.email}) dan profilnya akan dihapus. Email itu bisa dipakai untuk mendaftar lagi. Tindakan ini tidak bisa dibatalkan.`, "Hapus akun"))) return;
+      if ((await coba(() => data.rpc("hapus_akun", { target: p.id }))) !== false) { sapa("Akun dihapus"); buka(); }
+    };
     if (!milikku) return;
     d.querySelector("[data-ubah-profil]").onclick = () => { d.close(); ubahProfil(); };
     d.querySelector("[data-sandi]").onclick = () => { d.close(); gantiSandi(); };
@@ -435,10 +443,13 @@
   const warnaProyek = p => p.warna || PALET[[...String(p.id)].reduce((a, c) => a + c.charCodeAt(0), 0) % PALET.length][0];
   let petaProyek = {};
   const warnaAgenda = a => WARNA_TETAP[a.jenis] || a.warna || (petaProyek[a.proyek_id] ? warnaProyek(petaProyek[a.proyek_id]) : "#1F7A4D");
+  const akhir = a => (a.sampai && a.sampai > a.tanggal ? a.sampai : a.tanggal);
+  const tglAgenda = a => (akhir(a) > a.tanggal ? `${tgl(a.tanggal)} sampai ${tgl(a.sampai)}` : tgl(a.tanggal));
   const jam = a => (a.mulai ? a.mulai.slice(0, 5) + (a.selesai ? "–" + a.selesai.slice(0, 5) : "") : "Sepanjang hari");
   const isianAgenda = proyek => [
     { k: "judul", n: "Kegiatan", wajib: 1 },
-    { pasang: [{ k: "tanggal", n: "Tanggal", jenis: "date", wajib: 1 }, { k: "kategori", n: "Jenis dan warna", pilihan: [["rapat", "Rapat (merah)"], ["kegiatan", "Kegiatan (kuning)"], ...proyek.map(p => ["proyek:" + p.id, "Proyek: " + p.nama])] }] },
+    { pasang: [{ k: "tanggal", n: "Tanggal mulai", jenis: "date", wajib: 1 }, { k: "sampai", n: "Sampai tanggal", jenis: "date", bantu: "Kosongkan jika hanya satu hari" }] },
+    { k: "kategori", n: "Jenis dan warna", pilihan: [["rapat", "Rapat (merah)"], ["kegiatan", "Kegiatan (kuning)"], ...proyek.map(p => ["proyek:" + p.id, "Proyek: " + p.nama])] },
     { pasang: [{ k: "mulai", n: "Jam mulai", jenis: "time" }, { k: "selesai", n: "Jam selesai", jenis: "time" }] },
     { k: "lokasi", n: "Lokasi", bantu: "Tempat atau tautan rapat daring" }, { k: "catatan", n: "Catatan", jenis: "panjang" }
   ];
@@ -446,7 +457,7 @@
   function lihatAgenda(a, proyek) {
     const d = document.createElement("dialog"), p = petaProyek[a.proyek_id];
     d.innerHTML = `<form method="dialog"><p class="samar" style="margin:0"><span class="titik" style="--w:${warnaAgenda(a)}"></span> ${a.jenis === "proyek" && p ? esc(p.nama) : STATUS[a.jenis]}</p><h2>${esc(a.judul)}</h2>
-      <dl class="detail"><div><dt>Tanggal</dt><dd>${tgl(a.tanggal)}</dd></div><div><dt>Jam</dt><dd>${jam(a)}</dd></div>${a.lokasi ? `<div><dt>Lokasi</dt><dd>${tautkan(a.lokasi)}</dd></div>` : ""}</dl>
+      <dl class="detail"><div><dt>Tanggal</dt><dd>${tglAgenda(a)}</dd></div><div><dt>Jam</dt><dd>${jam(a)}</dd></div>${a.lokasi ? `<div><dt>Lokasi</dt><dd>${tautkan(a.lokasi)}</dd></div>` : ""}</dl>
       ${a.catatan ? `<h3>Catatan</h3><div class="isi-desain">${tautkan(a.catatan)}</div>` : ""}
       <div class="kaki-dialog">${admin ? '<button type="button" class="tombol bahaya" data-hapus>Hapus</button><button type="button" class="tombol polos" data-ubah-a>Ubah</button>' : ""}<button class="tombol">Tutup</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
@@ -665,18 +676,18 @@
       const pertama = new Date(th, bl - 1, 1), geser = (pertama.getDay() + 6) % 7, jumlah = new Date(th, bl, 0).getDate();
       const iso = n => `${th}-${String(bl).padStart(2, "0")}-${String(n).padStart(2, "0")}`;
       const urut = (a, b) => (a.tanggal + (a.mulai || "")).localeCompare(b.tanggal + (b.mulai || ""));
-      const diBulan = ag.filter(a => a.tanggal.startsWith(awal)).sort(urut), datang = ag.filter(a => a.tanggal >= hi).sort(urut).slice(0, 8);
+      const diBulan = ag.filter(a => a.tanggal <= iso(jumlah) && akhir(a) >= iso(1)).sort(urut), datang = ag.filter(a => akhir(a) >= hi).sort(urut).slice(0, 8);
       const namaBulan = pertama.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-      const chip = a => `<button type="button" class="chip-agenda" data-agenda="${a.id}" style="--w:${warnaAgenda(a)}"><b>${a.mulai ? a.mulai.slice(0, 5) + " " : ""}</b>${esc(a.judul)}</button>`;
+      const chip = (a, t) => { const awalnya = a.tanggal === t, lanjut = akhir(a) > a.tanggal; return `<button type="button" class="chip-agenda${lanjut ? " rentang" : ""}${lanjut && !awalnya ? " lanjutan" : ""}${lanjut && akhir(a) !== t ? " bersambung" : ""}" data-agenda="${a.id}" style="--w:${warnaAgenda(a)}" title="${esc(a.judul)}, ${tglAgenda(a)}" aria-label="${esc(a.judul)}, ${tglAgenda(a)}">${awalnya || new Date(t + "T00:00").getDay() === 1 ? `<b>${awalnya && a.mulai ? a.mulai.slice(0, 5) + " " : ""}</b>${esc(a.judul)}` : "&nbsp;"}</button>`; };
       const sel = [...Array(geser).fill(null), ...Array.from({ length: jumlah }, (_, i) => i + 1)];
       while (sel.length % 7) sel.push(null);
       const aktif = proyek.filter(p => p.status !== "selesai");
-      const lis = a => `<button type="button" class="baris-agenda" data-agenda="${a.id}"><span class="titik" style="--w:${warnaAgenda(a)}"></span><span><b>${esc(a.judul)}</b><small>${tgl(a.tanggal)}, ${jam(a)}${a.lokasi ? ", " + esc(a.lokasi) : ""}</small></span></button>`;
+      const lis = a => `<button type="button" class="baris-agenda" data-agenda="${a.id}"><span class="titik" style="--w:${warnaAgenda(a)}"></span><span><b>${esc(a.judul)}</b><small>${tglAgenda(a)}, ${jam(a)}${a.lokasi ? ", " + esc(a.lokasi) : ""}</small></span></button>`;
       return [atas("Kalender kegiatan", admin ? "Atur jadwal rapat, kegiatan, dan agenda proyek. Klik tanggal untuk menambah agenda." : "Jadwal rapat, kegiatan, dan agenda proyek komunitas.", admin ? '<button class="tombol" id="baru">Tambah agenda</button>' : "") +
         `<section class="panel kalender"><div class="kal-atas"><h2>${namaBulan}</h2><div class="aksi"><button class="tombol polos kecil" data-bulan="-1" aria-label="Bulan sebelumnya">Sebelumnya</button><button class="tombol polos kecil" data-bulan="0">Hari ini</button><button class="tombol polos kecil" data-bulan="1" aria-label="Bulan berikutnya">Berikutnya</button></div></div>
         <div class="legenda"><span><i class="titik" style="--w:${WARNA_TETAP.rapat}"></i>Rapat</span><span><i class="titik" style="--w:${WARNA_TETAP.kegiatan}"></i>Kegiatan</span>${aktif.map(p => `<span><i class="titik" style="--w:${warnaProyek(p)}"></i>${esc(p.nama)}</span>`).join("")}</div>
         <div class="kal-grid" role="grid">${["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map(h => `<div class="kal-hari" role="columnheader">${h}</div>`).join("")}
-        ${sel.map(n => { if (!n) return '<div class="kal-sel kosong"></div>'; const t = iso(n), a = diBulan.filter(x => x.tanggal === t); return `<div class="kal-sel${t === hi ? " hari-ini" : ""}${admin ? " bisa" : ""}" data-tgl="${t}" role="gridcell" aria-label="${tgl(t)}, ${a.length} agenda"><span class="kal-no">${n}</span>${a.slice(0, 3).map(chip).join("")}${a.length > 3 ? `<small>+${a.length - 3} lagi</small>` : ""}<span class="kal-titik">${a.map(x => `<i class="titik" style="--w:${warnaAgenda(x)}"></i>`).join("")}</span></div>`; }).join("")}</div></section>
+        ${sel.map(n => { if (!n) return '<div class="kal-sel kosong"></div>'; const t = iso(n), a = diBulan.filter(x => x.tanggal <= t && akhir(x) >= t); return `<div class="kal-sel${t === hi ? " hari-ini" : ""}${admin ? " bisa" : ""}" data-tgl="${t}" role="gridcell" aria-label="${tgl(t)}, ${a.length} agenda"><span class="kal-no">${n}</span>${a.slice(0, 3).map(x => chip(x, t)).join("")}${a.length > 3 ? `<small>+${a.length - 3} lagi</small>` : ""}<span class="kal-titik">${a.map(x => `<i class="titik" style="--w:${warnaAgenda(x)}"></i>`).join("")}</span></div>`; }).join("")}</div></section>
         <div class="dua" style="margin-top:24px"><section class="panel"><h2>Agenda ${namaBulan}</h2>${diBulan.map(lis).join("") || '<p class="samar">Belum ada agenda di bulan ini.</p>'}</section>
         <section class="panel"><h2>Agenda terdekat</h2>${datang.map(lis).join("") || '<p class="samar">Belum ada agenda mendatang.</p>'}</section></div>`,
       () => {

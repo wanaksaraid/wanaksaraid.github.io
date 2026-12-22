@@ -80,7 +80,8 @@ Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untu
 - **Pendaftaran lengkap**: nama, panggilan, tempat dan tanggal lahir, jenis kelamin, asal instansi (umum atau perguruan tinggi), HP, email, alamat, foto, Instagram, LinkedIn, username, kata sandi. Daftar kampus diambil dari data PDDikti (September 2024, 6.531 perguruan tinggi). Jurusan berupa saran yang bisa diketik bebas, karena belum ada data jurusan per kampus yang terbuka.
 - **Daftar lewat Google**: akun Google baru diminta melengkapi data di dashboard sebelum diverifikasi admin.
 - **Profil**: klik kotak nama di kiri bawah dashboard untuk melihat, mengubah profil, foto, dan kata sandi.
-- **Kalender**: admin mengisi agenda (merah rapat, kuning kegiatan, warna proyek untuk agenda proyek). Pengurus hanya melihat.
+- **Hapus akun**: admin bisa menghapus akun bukan-admin lewat dashboard > Anggota > klik nama > Hapus akun. Emailnya lalu bisa dipakai mendaftar lagi.
+- **Kalender**: admin mengisi agenda (merah rapat, kuning kegiatan, warna proyek untuk agenda proyek), bisa satu hari atau rentang beberapa hari. Pengurus hanya melihat.
 - **Kajian PDF**: pengurus mengunggah kajian atau policy brief berupa PDF dan mengajukannya. Admin memilih Rilis (langsung tampil di situs) atau Tolak (dengan alasan). PDF bisa dibaca langsung di halaman kajian.
 
 ## Peran dan hak akses

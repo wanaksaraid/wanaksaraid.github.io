@@ -315,3 +315,9 @@ p{margin:0}
 .pdf-halaman{display:grid;gap:12px}
 .pdf-lembar{background:#fff;box-shadow:0 1px 3px rgba(67,39,28,.18);width:100%}
 .pdf-lembar canvas{width:100%;height:auto;display:block}
+/* Tombol mata pada isian kata sandi */
+.isian-sandi{position:relative;display:block;width:100%}
+.isian-sandi input{width:100%;padding-right:52px!important;box-sizing:border-box}
+.isian-sandi .mata{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#75594D;cursor:pointer}
+.isian-sandi .mata:hover{background:rgba(67,39,28,.07);color:#43271C}
+.isian-sandi .mata:focus-visible{outline:2px solid currentColor;outline-offset:-2px}

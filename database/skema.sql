@@ -230,6 +230,13 @@ create table if not exists public.agenda (
   dibuat timestamptz not null default now()
 );
 create index if not exists agenda_tanggal on public.agenda (tanggal);
+-- Agenda bisa berlangsung beberapa hari: tanggal = mulai, sampai = hari terakhir (kosong jika satu hari)
+alter table public.agenda add column if not exists sampai date;
+do $c$ begin
+  if not exists (select 1 from pg_constraint where conname = 'agenda_sampai_check') then
+    alter table public.agenda add constraint agenda_sampai_check check (sampai is null or sampai >= tanggal);
+  end if;
+end $c$;
 
 create index if not exists tulisan_terbit on public.tulisan (jenis, status, tanggal desc);
 create index if not exists tugas_proyek on public.tugas (proyek_id);
@@ -302,6 +309,17 @@ create trigger saat_email_berubah after update of email, email_confirmed_at on a
 for each row execute function public.sinkron_email();
 update public.profil p set email_terkonfirmasi = u.email_confirmed_at is not null from auth.users u where u.id = p.id;
 
+-- Akun login yang belum punya profil (misalnya profilnya pernah terhapus) dibuatkan lagi
+-- supaya muncul di dashboard sebagai "menunggu"
+do $b$ declare u record; begin
+  for u in select * from auth.users a where not exists (select 1 from public.profil p where p.id = a.id) loop
+    insert into public.profil (id, nama, email, username, email_terkonfirmasi)
+    values (u.id, left(coalesce(nullif(u.raw_user_meta_data->>'nama', ''), u.raw_user_meta_data->>'full_name', u.raw_user_meta_data->>'name', ''), 120),
+      u.email, public.buat_username(u.raw_user_meta_data->>'username', u.email), u.email_confirmed_at is not null)
+    on conflict (id) do nothing;
+  end loop;
+end $b$;
+
 -- Profil lama tanpa username diberi username otomatis
 update public.profil set username = public.buat_username(null, email) where username is null;
 alter table public.profil alter column username set not null;
@@ -331,6 +349,19 @@ for each row execute function public.jaga_profil();
 create or replace function public.email_untuk_masuk(nama_pengguna text) returns text
 language sql stable security definer set search_path = '' as
 $$ select email from public.profil where username = lower(trim(nama_pengguna)) limit 1 $$;
+
+-- Admin menghapus akun sepenuhnya (akun login + profil), supaya emailnya bisa dipakai daftar lagi.
+-- Akun admin dan akun sendiri tidak bisa dihapus.
+create or replace function public.hapus_akun(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(public.peran_saya(), '') <> 'admin' then raise exception 'Hanya admin yang boleh menghapus akun.'; end if;
+  if target = auth.uid() then raise exception 'Kamu tidak bisa menghapus akunmu sendiri.'; end if;
+  if exists (select 1 from public.profil where id = target and peran = 'admin') then
+    raise exception 'Akun admin tidak bisa dihapus. Turunkan dulu perannya.';
+  end if;
+  delete from auth.users where id = target;
+end $$;
 
 create or replace function public.username_tersedia(nama_pengguna text) returns boolean
 language sql stable security definer set search_path = '' as
@@ -503,7 +534,8 @@ grant select on public.profil to authenticated;
 grant update (nama, username, peran, divisi, panggilan, tempat_lahir, tanggal_lahir, kelamin, instansi_jenis,
   instansi, kampus, jurusan, hp, alamat, foto, instagram, linkedin) on public.profil to authenticated;
 revoke execute on function public.peran_saya(), public.buat_username(text, text), public.buat_profil(),
-  public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text) from public, anon;
+  public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text), public.hapus_akun(uuid) from public, anon;
+grant execute on function public.hapus_akun(uuid) to authenticated;
 grant execute on function public.peran_saya() to anon, authenticated;
 grant execute on function public.email_untuk_masuk(text), public.username_tersedia(text) to anon, authenticated;
 revoke execute on function public.nama_profil(uuid), public.daftar_pengurus(), public.ringkasan_tugas(),

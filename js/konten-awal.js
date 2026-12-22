@@ -211,6 +211,7 @@ window.WA_CONTOH = {
   agenda: [
     { id: "ag1", tanggal: "2026-12-23", mulai: "19:30:00", selesai: "21:00:00", judul: "Rapat pengurus bulanan", jenis: "rapat", proyek_id: null, warna: "#D3110B", lokasi: "Google Meet", catatan: "Bahas rencana kegiatan Januari." },
     { id: "ag2", tanggal: "2026-12-27", mulai: "07:00:00", selesai: "12:00:00", judul: "Penanaman bibit tahap 1", jenis: "proyek", proyek_id: "p1", warna: "", lokasi: "Desa Mandrajaya, Sukabumi", catatan: "" },
+    { id: "ag5", tanggal: "2026-12-26", sampai: "2026-12-29", mulai: "08:00:00", selesai: null, judul: "Pelatihan menulis kajian", jenis: "kegiatan", proyek_id: null, warna: "#F2C14E", lokasi: "Bogor", catatan: "" },
     { id: "ag3", tanggal: "2026-12-30", mulai: "15:00:00", selesai: null, judul: "Diskusi terbuka: RUU Kehutanan", jenis: "kegiatan", proyek_id: null, warna: "#F2C14E", lokasi: "Kampus IPB Dramaga", catatan: "" },
     { id: "ag4", tanggal: "2027-01-05", mulai: "09:00:00", selesai: null, judul: "Tenggat naskah Kabar Hutan", jenis: "proyek", proyek_id: "p2", warna: "", lokasi: "", catatan: "" }
   ],

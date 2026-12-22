@@ -76,7 +76,7 @@ dialog h2{font-size:1.625rem}
   .sisi .baris-atas{display:flex;align-items:center;justify-content:space-between}.sisi .merek{margin:0}
   .sisi .buka-sisi{display:flex!important;box-shadow:inset 0 0 0 1.5px #6B9583}
   .sisi nav,.sisi .akunku,.sisi>a,.sisi>hr,.sisi>button{display:none!important}
-  .sisi.terbuka nav{display:block!important}.sisi.terbuka>a,.sisi.terbuka>button{display:flex!important}.sisi.terbuka>hr{display:block!important}.sisi.terbuka .akunku{display:flex!important}
+  .sisi.terbuka nav{display:block!important}.sisi.terbuka>a,.sisi.terbuka>button{display:flex!important}.sisi.terbuka>hr{display:block!important}.sisi.terbuka .akunku{display:grid!important}
   .dua{grid-template-columns:minmax(0,1fr)}.papan{grid-template-columns:minmax(0,1fr)}.kolom{min-height:0}
   .angka{grid-template-columns:1fr 1fr}.angka>:nth-child(odd){border-left:0}.angka>:nth-child(n+3){border-top:1px solid #E2EBE5}.angka.lima>:first-child{grid-column:1/-1}.angka.lima>:nth-child(odd){border-left:1px solid #E2EBE5}.angka.lima>:nth-child(even){border-left:0}
   .penyunting .belah{grid-template-columns:minmax(0,1fr)}.penyunting .pratinjau{border-left:0;border-top:1.5px solid #E2EBE5}.penyunting textarea{min-height:280px!important}
@@ -146,10 +146,13 @@ dialog h2{font-size:1.625rem}
 .tugas[role=button]:focus-visible{outline:3px solid var(--rimba);outline-offset:2px}
 
 /* Kotak profil di sisi */
-.sisi .akunku{margin-top:auto;display:flex;align-items:center;gap:12px;text-align:left;padding:12px;border:0;border-radius:14px;background:#1C5140;color:#fff;cursor:pointer;width:100%;min-height:64px}
-.sisi .akunku:hover{background:#246650}
+.sisi button.akunku{margin-top:auto;flex:none;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;justify-content:stretch;gap:12px;text-align:left;padding:12px;border:0;border-radius:14px;background:#1C5140;color:#fff;cursor:pointer;width:100%;height:auto;min-height:66px;overflow:hidden;box-sizing:border-box}
+.sisi button.akunku:hover{background:#246650}
 .sisi .akunku .lingkar{width:42px;height:42px;background:#E8F3EA}
-.sisi .akunku span:last-child{display:grid;min-width:0}.sisi .akunku b{font-size:.9688rem;line-height:1.25;overflow-wrap:anywhere}.sisi .akunku small{color:#B9D3C5;font-size:.8125rem;line-height:1.3}
+.sisi .akunku>span:last-child{display:grid;gap:2px;min-width:0;overflow:hidden}
+.sisi .akunku b,.sisi .akunku small{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-width:0}
+.sisi .akunku b{font-size:.9375rem;line-height:1.3;-webkit-line-clamp:2;line-clamp:2}
+.sisi .akunku small{color:#B9D3C5;font-size:.8125rem;line-height:1.35;font-weight:500;-webkit-line-clamp:2;line-clamp:2}
 .kepala-profil{display:flex;gap:20px;align-items:center}.kepala-profil h2{margin:0}.kepala-profil p{font-weight:600;margin-top:4px}.kepala-profil small{color:var(--redup)}
 dialog.lebar-sedang{width:min(820px,calc(100vw - 24px))}
 .tunggu.lebar{max-width:760px}.tunggu .lingkar{margin-bottom:-4px}
@@ -176,3 +179,7 @@ dialog.lebar-sedang{width:min(820px,calc(100vw - 24px))}
 .baris-agenda:first-of-type{border-top:0}.baris-agenda .titik{margin-top:6px}.baris-agenda span:last-child{display:grid}.baris-agenda small{color:var(--redup)}
 .baris-agenda:hover b{text-decoration:underline}
 @media (max-width:760px){.kal-sel{min-height:58px;padding:4px}.kal-sel .chip-agenda,.kal-sel small{display:none}.kal-titik{display:flex}.kal-hari{padding:6px 2px;text-align:center}.urut{margin-left:0}.kepala-profil{flex-direction:column;align-items:flex-start}}
+.chip-agenda.rentang{box-shadow:none;background:color-mix(in srgb,var(--w) 30%,#fff)}
+.chip-agenda.lanjutan{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-7px;width:calc(100% + 7px);color:#5c4a42}
+.chip-agenda.bersambung{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-7px;width:calc(100% + 7px)}
+.chip-agenda.lanjutan.bersambung{width:calc(100% + 14px)}
