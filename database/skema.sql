@@ -302,6 +302,154 @@ create table if not exists public.rahasia (
   nilai text not null default '',
   diubah timestamptz not null default now()
 );
+
+-- ---------- Tim: pengurus yang disetujui otomatis masuk daftar tim (belum tampil sampai admin menampilkannya) ----------
+alter table public.tim add column if not exists profil_id uuid unique references public.profil (id) on delete set null;
+alter table public.tim add column if not exists tampil boolean not null default true;
+
+-- ---------- Proyek: data awal ----------
+alter table public.proyek add column if not exists latar text not null default '';
+alter table public.proyek add column if not exists tujuan text not null default '';
+alter table public.proyek add column if not exists ruang_lingkup text not null default '';
+alter table public.proyek add column if not exists kondisi_awal text not null default '';
+alter table public.proyek add column if not exists foto_awal text[] not null default '{}';
+alter table public.proyek add column if not exists bibit_target int;
+alter table public.proyek add column if not exists jenis_tanaman text not null default '';
+alter table public.proyek add column if not exists jarak_tanam text not null default '';
+alter table public.proyek add column if not exists peserta_target int;
+
+-- Siapa mengerjakan apa di tiap proyek. tugas: koordinator, kegiatan, tanam, pantau, tapak, dokumentasi, keuangan
+create table if not exists public.proyek_tim (
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  profil_id uuid not null references public.profil (id) on delete cascade,
+  tugas text[] not null default '{}' check (tugas <@ array['koordinator','kegiatan','tanam','pantau','tapak','dokumentasi','keuangan']),
+  primary key (proyek_id, profil_id)
+);
+
+-- ---------- Data lapangan rutin ----------
+create table if not exists public.lap_kegiatan (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  tanggal date not null,
+  jenis text not null default 'penanaman' check (jenis in ('pembersihan','penanaman','pemeliharaan','pelatihan','lainnya')),
+  uraian text not null default '', kendala text not null default '', tindak_lanjut text not null default '',
+  peserta_l int not null default 0 check (peserta_l >= 0), peserta_p int not null default 0 check (peserta_p >= 0),
+  daftar_hadir text not null default '', berkas_hadir text not null default '',
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.lap_tanam (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  tanggal date not null, blok text not null default '', jenis text not null default '',
+  jumlah int not null default 0 check (jumlah >= 0), jarak text not null default '',
+  luas numeric(12,4) check (luas is null or luas >= 0),
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.lap_pantau (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  tanggal date not null, blok text not null default '',
+  hidup int not null default 0 check (hidup >= 0), mati int not null default 0 check (mati >= 0),
+  sulam int not null default 0 check (sulam >= 0),
+  tinggi numeric(8,2) check (tinggi is null or tinggi >= 0), diameter numeric(8,2) check (diameter is null or diameter >= 0),
+  daun numeric(8,2) check (daun is null or daun >= 0), hama text not null default '', catatan text not null default '',
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.lap_tapak (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  tanggal date not null, blok text not null default '',
+  pasang_surut text not null default '', substrat text not null default '',
+  salinitas numeric(6,2) check (salinitas is null or salinitas >= 0),
+  sampah text not null default '', abrasi text not null default '', catatan text not null default '',
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.lap_dokumen (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  tanggal date not null default current_date,
+  tahap text not null default 'saat' check (tahap in ('sebelum','saat','sesudah')),
+  jenis text not null default 'foto' check (jenis in ('foto','video')),
+  berkas text not null check (berkas ~* '^(https?://|aset/)'),
+  keterangan text not null default '',
+  lat double precision check (lat is null or lat between -90 and 90),
+  lng double precision check (lng is null or lng between -180 and 180),
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create index if not exists lap_kegiatan_proyek on public.lap_kegiatan (proyek_id, tanggal desc);
+create index if not exists lap_tanam_proyek on public.lap_tanam (proyek_id, tanggal);
+create index if not exists lap_pantau_proyek on public.lap_pantau (proyek_id, tanggal desc);
+create index if not exists lap_tapak_proyek on public.lap_tapak (proyek_id, tanggal desc);
+create index if not exists lap_dokumen_proyek on public.lap_dokumen (proyek_id, tanggal desc);
+
+-- ---------- Keuangan proyek (tidak pernah tampil di situs publik) ----------
+create table if not exists public.keu_rab (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  kategori text not null default 'bahan' check (kategori in ('alat','bahan','konsumsi','honor','transport','sewa','lainnya')),
+  komponen text not null check (char_length(komponen) between 1 and 200),
+  volume numeric(14,2) not null default 1 check (volume >= 0), satuan text not null default '',
+  harga numeric(16,2) not null default 0 check (harga >= 0), urutan int not null default 0,
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.keu_transaksi (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  rab_id uuid references public.keu_rab (id) on delete set null,
+  tanggal date not null, penerima text not null default '',
+  hp text not null default '' check (hp ~ '^[0-9+ -]{0,20}$'),
+  nominal numeric(16,2) not null default 0 check (nominal >= 0),
+  nota text not null default '', keterangan text not null default '',
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.keu_bukti (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  jenis text not null check (jenis in ('undangan','absensi','tanda_terima','notulensi','cv_narasumber','penawaran','lainnya')),
+  judul text not null default '', berkas text not null default '',
+  rab_id uuid references public.keu_rab (id) on delete set null,
+  pemasok text not null default '', nominal numeric(16,2) check (nominal is null or nominal >= 0),
+  tanggal date,
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.keu_pencairan (
+  id uuid primary key default gen_random_uuid(),
+  proyek_id uuid not null references public.proyek (id) on delete cascade,
+  termin text not null default '', nominal numeric(16,2) not null default 0 check (nominal >= 0),
+  tanggal date, status text not null default 'diajukan' check (status in ('diajukan','diverifikasi','dicairkan','ditolak')),
+  pengembalian numeric(16,2) not null default 0 check (pengembalian >= 0), tanggal_kembali date,
+  catatan text not null default '',
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+
+-- ---------- Learning Hub ----------
+create table if not exists public.belajar (
+  id uuid primary key default gen_random_uuid(),
+  judul text not null check (char_length(judul) between 1 and 200),
+  kategori text not null default '',
+  jenis text not null default 'narasi' check (jenis in ('video','narasi','pdf')),
+  ringkasan text not null default '', isi text not null default '',
+  youtube text not null default '', berkas text not null default '',
+  urutan int not null default 0, terbit boolean not null default true,
+  pembuat uuid default auth.uid() references public.profil (id) on delete set null,
+  dibuat timestamptz not null default now()
+);
+create table if not exists public.belajar_selesai (
+  profil_id uuid not null default auth.uid() references public.profil (id) on delete cascade,
+  belajar_id uuid not null references public.belajar (id) on delete cascade,
+  waktu timestamptz not null default now(),
+  primary key (profil_id, belajar_id)
+);
+
 create index if not exists tugas_proyek on public.tugas (proyek_id);
 create index if not exists catatan_proyek on public.catatan (proyek_id);
 
@@ -414,13 +562,121 @@ language sql stable security definer set search_path = '' as
 $$ select email from public.profil where username = lower(trim(nama_pengguna)) limit 1 $$;
 
 -- Proyek untuk halaman depan: hanya kolom yang aman dilihat publik, plus jumlah relawan yang mendaftar
+-- ---------- Hak isi data proyek ----------
+-- Boleh mengisi modul tertentu di proyek ini: admin, atau pengurus yang ditugaskan (koordinator boleh semua modul)
+create or replace function public.boleh_isi(p uuid, modul text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(public.peran_saya() = 'admin', false) or exists (
+    select 1 from public.proyek_tim t join public.profil pr on pr.id = t.profil_id
+    where t.proyek_id = p and t.profil_id = auth.uid() and pr.peran in ('pengurus', 'admin')
+      and (modul = any (t.tugas) or 'koordinator' = any (t.tugas)))
+$$;
+create or replace function public.koordinator_proyek(p uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.boleh_isi(p, 'koordinator')
+$$;
+-- Melihat keuangan: admin, divisi General Coordinator dan Financial Operations Officer, atau yang bertugas keuangan/koordinator di proyek itu
+create or replace function public.lihat_keuangan(p uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.boleh_isi(p, 'keuangan') or exists (
+    select 1 from public.profil pr where pr.id = auth.uid() and pr.peran = 'pengurus'
+      and pr.divisi in ('General Coordinator', 'Financial Operations Officer'))
+$$;
+
+-- Status pencairan hanya diubah admin
+create or replace function public.jaga_pencairan() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(public.peran_saya(), '') <> 'admin' then
+    if tg_op = 'INSERT' then new.status := 'diajukan';
+    else new.status := old.status; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists jaga_pencairan on public.keu_pencairan;
+create trigger jaga_pencairan before insert or update on public.keu_pencairan
+  for each row execute function public.jaga_pencairan();
+
+-- Pengurus otomatis masuk daftar Tim (disembunyikan sampai admin menampilkannya); data ikut berubah bila profil berubah
+create or replace function public.sinkron_tim() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare li text := case when coalesce(new.linkedin, '') = '' then '' else 'https://www.linkedin.com/in/' || new.linkedin end;
+begin
+  if new.peran = 'pengurus' then
+    if exists (select 1 from public.tim where profil_id = new.id) then
+      update public.tim set nama = coalesce(nullif(new.nama, ''), nama), jabatan = coalesce(new.divisi, jabatan),
+        foto = case when coalesce(new.foto, '') <> '' then new.foto else foto end,
+        linkedin = case when li <> '' then li else linkedin end
+      where profil_id = new.id;
+    elsif exists (select 1 from public.tim where profil_id is null and lower(trim(nama)) = lower(trim(new.nama)) and coalesce(new.nama, '') <> '') then
+      -- Sudah pernah ditambahkan manual dengan nama yang sama: sambungkan saja
+      update public.tim set profil_id = new.id where id = (select id from public.tim
+        where profil_id is null and lower(trim(nama)) = lower(trim(new.nama)) order by dibuat limit 1);
+    else
+      insert into public.tim (nama, jabatan, foto, linkedin, urutan, profil_id, tampil)
+      values (coalesce(nullif(new.nama, ''), new.username), coalesce(new.divisi, ''), coalesce(new.foto, ''), li,
+        coalesce((select max(urutan) from public.tim), 0) + 1, new.id, false);
+    end if;
+  elsif tg_op = 'UPDATE' and old.peran = 'pengurus' then
+    update public.tim set tampil = false where profil_id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists sinkron_tim on public.profil;
+create trigger sinkron_tim after insert or update of peran, divisi, nama, foto, linkedin on public.profil
+  for each row execute function public.sinkron_tim();
+-- Pengurus yang sudah ada sebelumnya ikut dimasukkan sekali (tidak tampil)
+update public.profil set peran = peran where peran = 'pengurus'
+  and not exists (select 1 from public.tim t where t.profil_id = profil.id);
+
+-- Laporan proyek untuk situs publik: data awal, kegiatan, penanaman, pemantauan, kondisi tapak, dokumentasi. Tanpa keuangan dan daftar hadir.
+create or replace function public.laporan_proyek(pid uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with p as (select * from public.proyek where id = pid and publik),
+  pt as (
+    select m.*, (select coalesce(sum(t.jumlah), 0) from public.lap_tanam t
+      where t.proyek_id = m.proyek_id and t.tanggal <= m.tanggal and (m.blok = '' or t.blok = m.blok)) as ditanam
+    from public.lap_pantau m where m.proyek_id = pid),
+  akhir as (select distinct on (blok) * from pt order by blok, tanggal desc, dibuat desc)
+  select case when not exists (select 1 from p) then null else jsonb_build_object(
+    'proyek', (select jsonb_build_object('id', id, 'nama', nama, 'nama_en', nama_en, 'deskripsi', deskripsi, 'deskripsi_en', deskripsi_en,
+      'status', status, 'lokasi', lokasi, 'lat', lat, 'lng', lng, 'sdgs', sdgs, 'mulai', mulai, 'tenggat', tenggat, 'warna', warna,
+      'luas', luas, 'latar', latar, 'tujuan', tujuan, 'ruang_lingkup', ruang_lingkup, 'kondisi_awal', kondisi_awal, 'foto_awal', foto_awal,
+      'bibit_target', bibit_target, 'jenis_tanaman', jenis_tanaman, 'jarak_tanam', jarak_tanam, 'peserta_target', peserta_target) from p),
+    'ringkasan', jsonb_build_object(
+      'ditanam', (select coalesce(sum(jumlah), 0) from public.lap_tanam where proyek_id = pid),
+      'luas_tanam', (select coalesce(sum(luas), 0) from public.lap_tanam where proyek_id = pid),
+      'blok', (select count(distinct nullif(blok, '')) from public.lap_tanam where proyek_id = pid),
+      'hidup', (select sum(hidup) from akhir),
+      'persen_hidup', (select case when sum(ditanam) > 0 then round(100.0 * sum(hidup) / sum(ditanam), 1) end from akhir),
+      'kegiatan', (select count(*) from public.lap_kegiatan where proyek_id = pid),
+      'peserta_l', (select coalesce(sum(peserta_l), 0) from public.lap_kegiatan where proyek_id = pid),
+      'peserta_p', (select coalesce(sum(peserta_p), 0) from public.lap_kegiatan where proyek_id = pid)),
+    'kegiatan', coalesce((select jsonb_agg(jsonb_build_object('tanggal', tanggal, 'jenis', jenis, 'uraian', uraian, 'kendala', kendala,
+      'tindak_lanjut', tindak_lanjut, 'peserta_l', peserta_l, 'peserta_p', peserta_p) order by tanggal desc)
+      from (select * from public.lap_kegiatan where proyek_id = pid order by tanggal desc limit 60) k), '[]'),
+    'tanam', coalesce((select jsonb_agg(jsonb_build_object('tanggal', tanggal, 'blok', blok, 'jenis', jenis, 'jumlah', jumlah, 'jarak', jarak, 'luas', luas) order by tanggal)
+      from public.lap_tanam where proyek_id = pid), '[]'),
+    'pantau', coalesce((select jsonb_agg(jsonb_build_object('tanggal', tanggal, 'blok', blok, 'hidup', hidup, 'mati', mati, 'sulam', sulam,
+      'tinggi', tinggi, 'diameter', diameter, 'daun', daun, 'hama', hama, 'ditanam', ditanam,
+      'persen', case when ditanam > 0 then round(100.0 * hidup / ditanam, 1) end) order by tanggal) from pt), '[]'),
+    'tapak', coalesce((select jsonb_agg(jsonb_build_object('tanggal', tanggal, 'blok', blok, 'pasang_surut', pasang_surut, 'substrat', substrat,
+      'salinitas', salinitas, 'sampah', sampah, 'abrasi', abrasi, 'catatan', catatan) order by tanggal desc)
+      from (select * from public.lap_tapak where proyek_id = pid order by tanggal desc limit 20) t), '[]'),
+    'dokumen', coalesce((select jsonb_agg(jsonb_build_object('tanggal', tanggal, 'tahap', tahap, 'jenis', jenis, 'berkas', berkas,
+      'keterangan', keterangan, 'lat', lat, 'lng', lng) order by tanggal desc)
+      from (select * from public.lap_dokumen where proyek_id = pid order by tanggal desc limit 80) d), '[]')
+  ) end
+$$;
+
 drop function if exists public.proyek_publik();
 create or replace function public.proyek_publik() returns table (
   id uuid, nama text, deskripsi text, status text, lokasi text, lat double precision, lng double precision,
   sdgs int[], mulai date, tenggat date, warna text, pohon int, luas numeric, relawan int, nama_en text, deskripsi_en text)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.nama, left(p.deskripsi, 400), p.status, p.lokasi, p.lat, p.lng, p.sdgs, p.mulai, p.tenggat, p.warna,
-    p.pohon, p.luas, (select count(*) from public.pendaftaran d where d.proyek_id = p.id)::int, p.nama_en, left(p.deskripsi_en, 400)
+    coalesce(nullif((select sum(t.jumlah) from public.lap_tanam t where t.proyek_id = p.id), 0), p.pohon)::int, p.luas,
+    (select count(*) from public.pendaftaran d where d.proyek_id = p.id)::int, p.nama_en, left(p.deskripsi_en, 400)
   from public.proyek p where p.publik
   order by case p.status when 'berjalan' then 0 when 'rencana' then 1 when 'tertunda' then 2 else 3 end, p.mulai desc nulls last
 $$;
@@ -621,6 +877,10 @@ revoke all on public.pendaftaran, public.surat, public.desain, public.agenda fro
 revoke all on public.mitra, public.galeri, public.instagram, public.rahasia from anon, authenticated;
 grant select on public.mitra, public.galeri, public.instagram to anon, authenticated;
 grant insert, update, delete on public.mitra, public.galeri to authenticated;
+revoke all on public.proyek_tim, public.lap_kegiatan, public.lap_tanam, public.lap_pantau, public.lap_tapak, public.lap_dokumen,
+  public.keu_rab, public.keu_transaksi, public.keu_bukti, public.keu_pencairan, public.belajar, public.belajar_selesai from anon, authenticated;
+grant select, insert, update, delete on public.proyek_tim, public.lap_kegiatan, public.lap_tanam, public.lap_pantau, public.lap_tapak,
+  public.lap_dokumen, public.keu_rab, public.keu_transaksi, public.keu_bukti, public.keu_pencairan, public.belajar, public.belajar_selesai to authenticated;
 grant delete on public.instagram to authenticated;
 -- Fungsi server (Edge Function) menulis Instagram dan token memakai service role
 grant select, insert, update, delete on public.instagram, public.rahasia to service_role;
@@ -639,6 +899,10 @@ revoke execute on function public.peran_saya(), public.buat_username(text, text)
   public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text), public.hapus_akun(uuid), public.cek_masuk(text), public.konfirmasi_email(uuid) from public, anon;
 grant execute on function public.hapus_akun(uuid), public.konfirmasi_email(uuid) to authenticated;
 grant execute on function public.cek_masuk(text) to anon, authenticated;
+revoke execute on function public.laporan_proyek(uuid) from public;
+grant execute on function public.laporan_proyek(uuid) to anon, authenticated;
+revoke execute on function public.boleh_isi(uuid, text), public.koordinator_proyek(uuid), public.lihat_keuangan(uuid) from public, anon;
+grant execute on function public.boleh_isi(uuid, text), public.koordinator_proyek(uuid), public.lihat_keuangan(uuid) to authenticated;
 revoke execute on function public.proyek_publik() from public;
 grant execute on function public.proyek_publik() to anon, authenticated;
 grant execute on function public.peran_saya() to anon, authenticated;
@@ -665,6 +929,12 @@ alter table public.mitra enable row level security;
 alter table public.galeri enable row level security;
 alter table public.instagram enable row level security;
 alter table public.rahasia enable row level security;
+do $r$ declare t text; begin
+  foreach t in array array['proyek_tim','lap_kegiatan','lap_tanam','lap_pantau','lap_tapak','lap_dokumen',
+    'keu_rab','keu_transaksi','keu_bukti','keu_pencairan','belajar','belajar_selesai'] loop
+    execute format('alter table public.%I enable row level security', t);
+  end loop;
+end $r$;
 
 do $$ declare p record; begin
   for p in select policyname, tablename from pg_policies
@@ -705,7 +975,8 @@ create policy wa_kegiatan_lihat on public.kegiatan for select to anon, authentic
   using (terbit or (select public.peran_saya()) = 'admin');
 create policy wa_kegiatan_kelola on public.kegiatan for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
-create policy wa_tim_lihat on public.tim for select to anon, authenticated using (true);
+create policy wa_tim_lihat on public.tim for select to anon, authenticated
+  using (tampil or (select public.peran_saya()) = 'admin');
 create policy wa_mitra_lihat on public.mitra for select to anon, authenticated
   using (tampil or (select public.peran_saya()) = 'admin');
 create policy wa_mitra_kelola on public.mitra for all to authenticated
@@ -715,6 +986,34 @@ create policy wa_galeri_kelola on public.galeri for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 create policy wa_instagram_lihat on public.instagram for select to anon, authenticated using (true);
 create policy wa_instagram_hapus on public.instagram for delete to authenticated using ((select public.peran_saya()) = 'admin');
+-- Tim proyek: dilihat pengurus, diatur admin dan koordinator proyek
+create policy wa_ptim_lihat on public.proyek_tim for select to authenticated
+  using ((select public.peran_saya()) in ('pengurus', 'admin'));
+create policy wa_ptim_kelola on public.proyek_tim for all to authenticated
+  using (public.koordinator_proyek(proyek_id)) with check (public.koordinator_proyek(proyek_id));
+-- Data lapangan: dilihat semua pengurus; diisi yang bertugas; diubah/dihapus pembuat, koordinator, admin
+do $l$ declare t text; m text; begin
+  for t, m in select * from (values ('lap_kegiatan','kegiatan'),('lap_tanam','tanam'),('lap_pantau','pantau'),('lap_tapak','tapak'),('lap_dokumen','dokumentasi')) v loop
+    execute format('create policy wa_%s_lihat on public.%I for select to authenticated using ((select public.peran_saya()) in (''pengurus'', ''admin''))', t, t);
+    execute format('create policy wa_%s_tambah on public.%I for insert to authenticated with check (public.boleh_isi(proyek_id, %L) and pembuat = (select auth.uid()))', t, t, m);
+    execute format('create policy wa_%s_ubah on public.%I for update to authenticated using (pembuat = (select auth.uid()) or public.koordinator_proyek(proyek_id)) with check (public.boleh_isi(proyek_id, %L))', t, t, m);
+    execute format('create policy wa_%s_hapus on public.%I for delete to authenticated using (pembuat = (select auth.uid()) or public.koordinator_proyek(proyek_id))', t, t);
+  end loop;
+  -- Keuangan: hanya yang berhak melihat keuangan proyek itu
+  foreach t in array array['keu_rab','keu_transaksi','keu_bukti','keu_pencairan'] loop
+    execute format('create policy wa_%s_lihat on public.%I for select to authenticated using (public.lihat_keuangan(proyek_id))', t, t);
+    execute format('create policy wa_%s_tambah on public.%I for insert to authenticated with check (public.boleh_isi(proyek_id, ''keuangan'') and pembuat = (select auth.uid()))', t, t);
+    execute format('create policy wa_%s_ubah on public.%I for update to authenticated using (public.boleh_isi(proyek_id, ''keuangan'')) with check (public.boleh_isi(proyek_id, ''keuangan''))', t, t);
+    execute format('create policy wa_%s_hapus on public.%I for delete to authenticated using ((select public.peran_saya()) = ''admin'' or (pembuat = (select auth.uid()) and public.boleh_isi(proyek_id, ''keuangan'')))', t, t);
+  end loop;
+end $l$;
+-- Learning Hub: dibaca anggota, pengurus, admin; dikelola admin
+create policy wa_belajar_lihat on public.belajar for select to authenticated
+  using ((terbit and (select public.peran_saya()) in ('anggota', 'pengurus', 'admin')) or (select public.peran_saya()) = 'admin');
+create policy wa_belajar_kelola on public.belajar for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
+create policy wa_selesai_milik on public.belajar_selesai for all to authenticated
+  using (profil_id = (select auth.uid())) with check (profil_id = (select auth.uid()));
 create policy wa_tim_kelola on public.tim for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 
@@ -832,6 +1131,36 @@ create policy wa_surat_unduh on storage.objects for select to authenticated
 drop policy if exists wa_surat_berkas_hapus on storage.objects;
 create policy wa_surat_berkas_hapus on storage.objects for delete to authenticated
   using (bucket_id = 'surat' and (select public.peran_saya()) = 'admin');
+
+-- Arsip proyek (nota, bukti keuangan, scan daftar hadir): tidak publik.
+-- Jalur: proyek/<id proyek>/keu/... (hanya yang berhak melihat keuangan) atau proyek/<id proyek>/hadir/... (pengurus)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('arsip', 'arsip', false, 10485760, array['application/pdf','image/webp','image/jpeg','image/png',
+  'application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+create or replace function public.boleh_arsip(jalur text, tulis boolean) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare b text[] := string_to_array(jalur, '/'); p uuid;
+begin
+  if coalesce(public.peran_saya(), '') = 'admin' then return true; end if;
+  if b[1] <> 'proyek' or b[2] !~ '^[0-9a-f-]{36}$' then return false; end if;
+  p := b[2]::uuid;
+  if b[3] = 'keu' then return case when tulis then public.boleh_isi(p, 'keuangan') else public.lihat_keuangan(p) end; end if;
+  if b[3] = 'hadir' then return case when tulis then public.boleh_isi(p, 'kegiatan') else public.peran_saya() in ('pengurus', 'admin') end; end if;
+  return false;
+end $$;
+revoke execute on function public.boleh_arsip(text, boolean) from public, anon;
+grant execute on function public.boleh_arsip(text, boolean) to authenticated;
+drop policy if exists wa_arsip_unggah on storage.objects;
+create policy wa_arsip_unggah on storage.objects for insert to authenticated
+  with check (bucket_id = 'arsip' and public.boleh_arsip(name, true));
+drop policy if exists wa_arsip_unduh on storage.objects;
+create policy wa_arsip_unduh on storage.objects for select to authenticated
+  using (bucket_id = 'arsip' and public.boleh_arsip(name, false));
+drop policy if exists wa_arsip_hapus on storage.objects;
+create policy wa_arsip_hapus on storage.objects for delete to authenticated
+  using (bucket_id = 'arsip' and (select public.peran_saya()) = 'admin');
 
 -- Foto profil: pendaftar boleh mengunggah ke folder daftar/, anggota ke foldernya sendiri
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

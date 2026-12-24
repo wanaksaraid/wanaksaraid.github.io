@@ -39,7 +39,7 @@
 
   /* ---------- Mode contoh ---------- */
   function buatContoh() {
-    const KUNCI = "wa-contoh-v6", SESI = "wa-contoh-sesi";
+    const KUNCI = "wa-contoh-v7", SESI = "wa-contoh-sesi";
     const baru = () => JSON.parse(JSON.stringify({ ...window.WA_AWAL, ...window.WA_CONTOH }));
     let memori = null;
     const baca = () => {
@@ -67,6 +67,7 @@
       if (t === "desain" && !admin && !lama) Object.assign(x, { pic_id: null, status: "To Do", unggah: "Queue" });
       if (t === "desain") x.pic = x.pic_id ? namaDari(x.pic_id) : "";
       if (t === "pendaftaran") x.nama = namaDari(x.pembuat);
+      if (t === "keu_pencairan" && !admin) x.status = lama ? lama.status : "diajukan";
     };
     return {
       data: {
@@ -85,15 +86,22 @@
         async rpc(nama, arg) {
           const d = baca();
           if (nama === "konfirmasi_email") return null;
+          if (nama === "laporan_proyek") return laporanLokal(d, arg.pid);
           if (nama === "proyek_publik") return d.proyek.filter(p => p.publik !== false).map(p => ({ id: p.id, nama: p.nama, deskripsi: p.deskripsi, status: p.status, lokasi: p.lokasi, lat: p.lat, lng: p.lng, sdgs: p.sdgs || [], mulai: p.mulai, tenggat: p.tenggat, warna: p.warna || "", pohon: p.pohon || 0, luas: p.luas ?? null, relawan: d.pendaftaran.filter(x => x.proyek_id === p.id).length }));
           if (nama === "hapus_akun") { d.profil = d.profil.filter(p => p.id !== arg.target); tulis(); return null; }
           if (nama === "daftar_pengurus") return d.profil.filter(p => ["pengurus", "admin"].includes(p.peran)).map(p => ({ id: p.id, nama: p.nama || "@" + p.username, username: p.username, divisi: p.divisi }));
           if (nama === "ringkasan_tugas") return [...new Set(d.tugas.map(x => x.proyek_id))].map(id => { const r = d.tugas.filter(x => x.proyek_id === id); return { proyek_id: id, total: r.length, selesai: r.filter(x => x.status === "selesai").length }; });
           return [];
         },
+        async ubahSaring(t, saring, patch) {
+          const d = baca(); (d[t] || []).forEach(x => { if (Object.entries(saring).every(([k, v]) => x[k] === v)) Object.assign(x, patch); }); tulis(); return true;
+        },
+        async hapusSaring(t, saring) { const d = baca(); d[t] = (d[t] || []).filter(x => !Object.entries(saring).every(([k, v]) => x[k] === v)); tulis(); },
+        async unggahArsip(berkas) { return await this.unggah(berkas); },
+        async tautanArsip(jalur) { return jalur; },
         async hapus(t, id) {
           const d = baca(); d[t] = d[t].filter(x => x.id !== id);
-          if (t === "proyek") for (const k of ["tugas", "catatan", "pendaftaran"]) d[k] = (d[k] || []).filter(x => x.proyek_id !== id);
+          if (t === "proyek") for (const k of ["tugas", "catatan", "pendaftaran", "proyek_tim", "lap_kegiatan", "lap_tanam", "lap_pantau", "lap_tapak", "lap_dokumen", "keu_rab", "keu_transaksi", "keu_bukti", "keu_pencairan"]) d[k] = (d[k] || []).filter(x => x.proyek_id !== id);
           tulis();
         },
         async kirimPesan(p) { const d = baca(); d.pesan.push({ id: "x" + Date.now(), ...p, dibaca: false, dibuat: new Date().toISOString() }); tulis(); },
@@ -172,6 +180,22 @@
           if (!r || !r.length) throw new Error("permission denied");
           return r[0];
         },
+        async ubahSaring(t, saring, patch) {
+          const r = await jalan(sb.from(t).update(patch).match(saring).select());
+          if (!r || !r.length) throw new Error("permission denied"); return r[0];
+        },
+        async hapusSaring(t, saring) {
+          const r = await jalan(sb.from(t).delete().match(saring).select());
+          if (!r || !r.length) throw new Error("permission denied");
+        },
+        // Arsip proyek (nota, bukti, scan daftar hadir): tempat privat, dibuka dengan tautan sementara
+        async unggahArsip(berkas, proyekId, folder) {
+          const eks = (String(berkas.name || "").split(".").pop() || { "image/webp": "webp", "image/jpeg": "jpg", "application/pdf": "pdf" }[berkas.type] || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+          const jalur = `proyek/${proyekId}/${folder}/${Date.now()}-${WA.slug(String(berkas.name || "berkas").replace(/\.[^.]+$/, "")).slice(0, 40) || "berkas"}.${eks}`;
+          await jalan(sb.storage.from("arsip").upload(jalur, berkas, { contentType: berkas.type || "application/octet-stream" }));
+          return jalur;
+        },
+        async tautanArsip(jalur) { return (await jalan(sb.storage.from("arsip").createSignedUrl(jalur, 300))).signedUrl; },
         async hapus(t, id) {
           const r = await jalan(sb.from(t).delete().eq("id", id).select("id"));
           if (!r.length) throw new Error("permission denied");
@@ -270,6 +294,24 @@
 
   /* ---------- Alat bantu ---------- */
   WA.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Laporan proyek di mode contoh (meniru fungsi laporan_proyek di database)
+  function laporanLokal(d, pid) {
+    const p = (d.proyek || []).find(x => x.id === pid && x.publik !== false); if (!p) return null;
+    const r = t => (d[t] || []).filter(x => x.proyek_id === pid), jml = (a, k) => a.reduce((s, x) => s + (+x[k] || 0), 0);
+    const tanam = r("lap_tanam"), keg = r("lap_kegiatan").sort((a, b) => String(b.tanggal).localeCompare(a.tanggal));
+    const ditanam = m => jml(tanam.filter(t => t.tanggal <= m.tanggal && (!m.blok || t.blok === m.blok)), "jumlah");
+    const pantau = r("lap_pantau").map(m => ({ ...m, ditanam: ditanam(m), persen: ditanam(m) ? Math.round((1000 * m.hidup) / ditanam(m)) / 10 : null })).sort((a, b) => String(a.tanggal).localeCompare(b.tanggal));
+    const akhir = Object.values(pantau.reduce((o, m) => ((o[m.blok] = m), o), {})), dt = jml(akhir, "ditanam");
+    return {
+      proyek: p,
+      ringkasan: { ditanam: jml(tanam, "jumlah"), luas_tanam: jml(tanam, "luas"), blok: new Set(tanam.map(t => t.blok).filter(Boolean)).size, hidup: akhir.length ? jml(akhir, "hidup") : null,
+        persen_hidup: dt ? Math.round((1000 * jml(akhir, "hidup")) / dt) / 10 : null, kegiatan: keg.length, peserta_l: jml(keg, "peserta_l"), peserta_p: jml(keg, "peserta_p") },
+      kegiatan: keg.map(({ daftar_hadir, berkas_hadir, pembuat, ...x }) => x), tanam, pantau,
+      tapak: r("lap_tapak").sort((a, b) => String(b.tanggal).localeCompare(a.tanggal)), dokumen: r("lap_dokumen").sort((a, b) => String(b.tanggal).localeCompare(a.tanggal))
+    };
+  }
+  // Ikon resmi SDGs (aset/sdg/sdg-01.webp ... sdg-17.webp)
+  WA.sdgIkon = n => `aset/sdg/sdg-${String(n).padStart(2, "0")}.webp`;
   WA.url = u => { u = String(u || "").trim(); return /^(https?:\/\/|aset\/|data:image\/(webp|png|jpeg);|data:application\/pdf;)/i.test(u) ? WA.esc(u) : ""; };
   WA.tgl = (t, pendek) => {
     if (!t) return "";

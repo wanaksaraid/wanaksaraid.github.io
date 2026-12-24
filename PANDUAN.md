@@ -91,6 +91,22 @@ Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untu
 - **Mitra**: tampil di halaman Tentang Kami. Kelola lewat dashboard > Mitra > Tambah mitra. Isi nama, logo (PNG transparan paling bagus), kategori, situs web, dan bentuk kolaborasi. Kategori otomatis menjadi tombol saring di beranda.
 - **Dua bahasa**: pengunjung memilih ID atau EN di menu atas. Teks situs sudah diterjemahkan. Untuk isi dari database (artikel, kajian, kegiatan, proyek, galeri, mitra), isi kolom "(English)" di form dashboard. Kalau kosong, versi Indonesia yang tampil, dan halaman artikel memberi catatan bahwa tulisan belum tersedia dalam bahasa Inggris. Dashboard dan halaman Masuk tetap berbahasa Indonesia.
 
+## 9. Data proyek, keuangan, laporan publik, dan Learning Hub
+
+**Siapa mengisi apa.** Buka dashboard > Proyek > pilih proyek > tab **Tim proyek**. Admin (atau koordinator proyek) menambahkan pengurus dan mencentang modul yang mereka isi: Kegiatan & peserta, Penanaman, Pemantauan tanaman, Kondisi tapak, Dokumentasi, Keuangan, atau Koordinator (boleh semua). Setiap isian otomatis tersimpan di proyek yang sama, jadi semua data lapangan dan keuangan terkumpul di satu proyek. Pengurus lain tetap bisa melihat data lapangan, tapi hanya yang ditugaskan yang bisa mengisi.
+
+**Data awal** (latar belakang, tujuan, ruang lingkup, kondisi awal, foto, luas, target bibit, jenis, jarak tanam, target peserta) diisi lewat tombol **Ubah proyek**.
+
+**Data lapangan** ada di tab Data lapangan. Persen hidup dihitung otomatis: bibit hidup ÷ bibit ditanam × 100, dengan bibit ditanam diambil dari penanaman di blok yang sama. Karena itu tulis nama blok yang sama saat penanaman dan pemantauan. Foto dokumentasi membaca lokasi GPS dari foto (aktifkan lokasi di kamera HP); kalau tidak ada, pakai tombol "Pakai lokasi saya sekarang". Video cukup berupa tautan YouTube atau Google Drive.
+
+**Keuangan** (RAB vs realisasi, transaksi, bukti, pencairan) hanya terlihat oleh admin, divisi General Coordinator dan Financial Operations Officer, serta pengurus yang ditugaskan di modul Keuangan. Nota dan bukti disimpan di tempat privat (bucket `arsip`). Status pencairan hanya bisa diubah admin. Alat dengan harga satuan di atas Rp5.000.000 akan ditandai sampai ada penawaran dari minimal 2 pemasok.
+
+**Laporan publik.** Di halaman depan, klik **Lihat laporan** pada daftar proyek atau titik peta. Panel dari kanan menampilkan data awal, penanaman, persen hidup, kondisi tapak, linimasa kegiatan, dan dokumentasi. Keuangan, daftar hadir, dan nomor HP tidak pernah ikut tampil.
+
+**Learning Hub.** Admin menambah materi di dashboard > Learning Hub: bacaan (narasi), video YouTube, atau PDF. Anggota dan pengurus bisa membacanya dan menandai materi yang sudah dipelajari. Materi berstatus draf hanya terlihat admin.
+
+**Tim otomatis.** Saat admin menyetujui seseorang sebagai pengurus, namanya otomatis masuk menu Tim dalam keadaan tersembunyi. Cek datanya, lalu klik **Tampilkan** supaya muncul di halaman Tentang Kami. Nama, foto, jabatan, dan LinkedIn ikut berubah kalau pengurus mengubah profilnya.
+
 ## Peran dan hak akses
 
 Pendaftar baru berstatus **Menunggu**. Admin menerimanya sebagai **Anggota** atau **Pengurus**. Pengurus wajib punya divisi, sedangkan admin boleh punya divisi.

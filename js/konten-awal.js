@@ -216,6 +216,10 @@ window.WA_CONTOH = {
   tim: [1, 2, 3, 4].map(n => ({ id: "t" + n, nama: "Nama anggota " + n, jabatan: ["General Coordinator", "Strategic Research Officer", "Administrative & Digital Operations", "Forestry & Conservation Hub"][n - 1], foto: "", linkedin: "https://www.linkedin.com/", urutan: n })),
   proyek: [
     { id: "p1", nama: "Aksi penghijauan pesisir (contoh)", deskripsi: "Rehabilitasi pesisir dengan 1.000 bibit mangrove bersama warga dan nelayan.", status: "berjalan", penanggung: "Pengurus contoh", mulai: "2026-12-01", tenggat: "2027-03-31",
+      latar: "Pesisir Mandrajaya kehilangan sabuk mangrove dalam sepuluh tahun terakhir. Abrasi menggerus tambak warga dan jalan desa.",
+      tujuan: "- Menanam 1.000 bibit mangrove di 2,5 ha pesisir\n- Melibatkan warga dan nelayan dalam pembibitan dan perawatan\n- Mencapai persen hidup minimal 70% setelah 3 bulan",
+      ruang_lingkup: "Zona depan dan belakang pesisir Desa Mandrajaya, dari survei sampai pemantauan bulan ketiga.", kondisi_awal: "Substrat lumpur berpasir, banyak sampah plastik di garis pasang, abrasi sedang di sisi timur.",
+      foto_awal: ["aset/gambar/peredam-gelombang.webp", "aset/gambar/fakta-mangrove.webp"], bibit_target: 1000, jenis_tanaman: "Rhizophora mucronata, Avicennia marina", jarak_tanam: "1 x 1 m", peserta_target: 60,
       pohon: 650, luas: 2.5, warna: "#1F7A4D", lokasi: "Desa Mandrajaya, Kabupaten Sukabumi", lat: -7.3936, lng: 106.5427, sdgs: [13, 14, 15, 17], program: "Survei lokasi dan zonasi tanam\nPembibitan bersama kelompok tani\nPenanaman 1.000 bibit\nPemantauan bulanan",
       pendaftaran_buka: true, formulir: [{ label: "Nomor WhatsApp", jenis: "telepon", wajib: true }, { label: "Asal kampus atau instansi", jenis: "teks", wajib: true }, { label: "Ikut di hari apa?", jenis: "pilihan", wajib: true, opsi: ["Sabtu", "Minggu", "Keduanya"] }, { label: "Motivasi ikut", jenis: "paragraf", wajib: false }] },
     { id: "p2", nama: "Kabar Hutan mingguan (contoh)", deskripsi: "Rangkuman berita kehutanan tiap pekan untuk Instagram dan situs.", status: "berjalan", penanggung: "Admin contoh", mulai: "2026-12-07", tenggat: "2027-06-30",
@@ -235,6 +239,47 @@ window.WA_CONTOH = {
     { id: "n1", proyek_id: "p1", penulis: "Pengurus contoh", isi: "Survei selesai. Zona depan cocok untuk api-api, zona belakang untuk bakau.", dibuat: "2026-12-18T09:20:00Z" }
   ],
   pendaftaran: [],
+  proyek_tim: [
+    { id: "pt1", proyek_id: "p1", profil_id: "u-pengurus", tugas: ["kegiatan", "tanam", "pantau", "dokumentasi"] },
+    { id: "pt2", proyek_id: "p1", profil_id: "u-admin", tugas: ["koordinator"] }
+  ],
+  lap_kegiatan: [
+    { id: "lk1", proyek_id: "p1", tanggal: "2026-12-14", jenis: "pembersihan", uraian: "Bersih pantai sebelum penanaman, 3 karung sampah plastik terkumpul.", kendala: "Air pasang lebih cepat dari perkiraan.", tindak_lanjut: "Jadwal berikutnya mengikuti tabel pasang surut.", peserta_l: 14, peserta_p: 11, daftar_hadir: "Andi\nBudi\nCitra", berkas_hadir: "", pembuat: "u-pengurus" },
+    { id: "lk2", proyek_id: "p1", tanggal: "2026-12-20", jenis: "penanaman", uraian: "Penanaman tahap 1 di blok A dan B bersama kelompok nelayan.", kendala: "", tindak_lanjut: "Pemantauan 4 minggu lagi.", peserta_l: 22, peserta_p: 18, daftar_hadir: "", berkas_hadir: "", pembuat: "u-pengurus" }
+  ],
+  lap_tanam: [
+    { id: "lt1", proyek_id: "p1", tanggal: "2026-12-20", blok: "A", jenis: "Rhizophora mucronata", jumlah: 400, jarak: "1 x 1 m", luas: 0.04, pembuat: "u-pengurus" },
+    { id: "lt2", proyek_id: "p1", tanggal: "2026-12-20", blok: "B", jenis: "Avicennia marina", jumlah: 250, jarak: "1 x 1 m", luas: 0.025, pembuat: "u-pengurus" }
+  ],
+  lap_pantau: [
+    { id: "lp1", proyek_id: "p1", tanggal: "2027-01-17", blok: "A", hidup: 352, mati: 48, sulam: 30, tinggi: 42.5, diameter: 8.2, daun: 6, hama: "Kepiting (ringan)", catatan: "", pembuat: "u-pengurus" },
+    { id: "lp2", proyek_id: "p1", tanggal: "2027-01-17", blok: "B", hidup: 198, mati: 52, sulam: 0, tinggi: 31, diameter: 6.4, daun: 5, hama: "", catatan: "Blok B lebih terbuka ombak.", pembuat: "u-pengurus" }
+  ],
+  lap_tapak: [
+    { id: "lpt1", proyek_id: "p1", tanggal: "2026-12-14", blok: "A", pasang_surut: "Surut, genangan 15 cm pukul 08.00", substrat: "Lumpur berpasir", salinitas: 28, sampah: "banyak", abrasi: "sedang", catatan: "", pembuat: "u-pengurus" }
+  ],
+  lap_dokumen: [
+    { id: "ld1", proyek_id: "p1", tanggal: "2026-12-14", tahap: "sebelum", jenis: "foto", berkas: "aset/gambar/peredam-gelombang.webp", keterangan: "Garis pantai sebelum penanaman", lat: -7.3931, lng: 106.5420, pembuat: "u-pengurus" },
+    { id: "ld2", proyek_id: "p1", tanggal: "2026-12-20", tahap: "saat", jenis: "foto", berkas: "aset/gambar/jenis-mangrove.webp", keterangan: "Penanaman blok A", lat: -7.3936, lng: 106.5427, pembuat: "u-pengurus" },
+    { id: "ld3", proyek_id: "p1", tanggal: "2027-01-17", tahap: "sesudah", jenis: "foto", berkas: "aset/gambar/fakta-mangrove.webp", keterangan: "Bibit blok A empat minggu setelah tanam", lat: -7.3939, lng: 106.5431, pembuat: "u-pengurus" }
+  ],
+  keu_rab: [
+    { id: "kr1", proyek_id: "p1", kategori: "bahan", komponen: "Bibit mangrove", volume: 1000, satuan: "batang", harga: 2500, urutan: 1 },
+    { id: "kr2", proyek_id: "p1", kategori: "konsumsi", komponen: "Konsumsi peserta", volume: 60, satuan: "porsi", harga: 20000, urutan: 2 },
+    { id: "kr3", proyek_id: "p1", kategori: "alat", komponen: "GPS genggam", volume: 1, satuan: "unit", harga: 6500000, urutan: 3 }
+  ],
+  keu_transaksi: [
+    { id: "kt1", proyek_id: "p1", rab_id: "kr1", tanggal: "2026-12-18", penerima: "Kelompok Tani Bakau Lestari", hp: "081200001111", nominal: 1625000, nota: "", keterangan: "650 bibit" },
+    { id: "kt2", proyek_id: "p1", rab_id: "kr2", tanggal: "2026-12-20", penerima: "Warung Bu Sari", hp: "", nominal: 800000, nota: "", keterangan: "" }
+  ],
+  keu_bukti: [{ id: "kb1", proyek_id: "p1", jenis: "penawaran", judul: "Penawaran GPS", berkas: "", rab_id: "kr3", pemasok: "Toko Survei Jaya", nominal: 6500000, tanggal: "2026-12-10" }],
+  keu_pencairan: [{ id: "kc1", proyek_id: "p1", termin: "Termin 1", nominal: 5000000, tanggal: "2026-12-10", status: "dicairkan", pengembalian: 0, tanggal_kembali: null, catatan: "" }],
+  belajar: [
+    { id: "b1", judul: "Cara menulis artikel untuk situs Wana Aksara (contoh)", kategori: "Penulisan", jenis: "narasi", ringkasan: "Struktur artikel, panjang ideal, dan cara mengutip sumber.", isi: "## Struktur\n\nMulai dengan satu kalimat yang langsung menyebut masalahnya. Lalu jelaskan data, dampak, dan apa yang bisa dilakukan.\n\n## Panjang\n\nArtikel 600 sampai 1.000 kata. Kajian boleh lebih panjang.\n\n## Sumber\n\nSebutkan sumber di bagian akhir dan pisahkan dengan koma.", youtube: "", berkas: "", urutan: 1, terbit: true },
+    { id: "b2", judul: "Mengenal jenis mangrove (contoh video)", kategori: "Kehutanan", jenis: "video", ringkasan: "Contoh materi video. Ganti tautannya dengan video pilihan admin.", isi: "", youtube: "https://youtu.be/aqz-KE-bpKQ", berkas: "", urutan: 2, terbit: true },
+    { id: "b3", judul: "Draf: panduan dokumentasi lapangan", kategori: "Lapangan", jenis: "narasi", ringkasan: "Masih draf, hanya terlihat admin.", isi: "Foto sebelum, saat, dan sesudah dari titik yang sama.", youtube: "", berkas: "", urutan: 3, terbit: false }
+  ],
+  belajar_selesai: [],
   agenda: [
     { id: "ag1", tanggal: "2026-12-23", mulai: "19:30:00", selesai: "21:00:00", judul: "Rapat pengurus bulanan", jenis: "rapat", proyek_id: null, warna: "#D3110B", lokasi: "Google Meet", catatan: "Bahas rencana kegiatan Januari." },
     { id: "ag2", tanggal: "2026-12-27", mulai: "07:00:00", selesai: "12:00:00", judul: "Penanaman bibit tahap 1", jenis: "proyek", proyek_id: "p1", warna: "", lokasi: "Desa Mandrajaya, Sukabumi", catatan: "" },

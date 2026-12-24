@@ -103,22 +103,25 @@
   };
 
   /* ---------- Pemotong foto ---------- */
-  WA.potongFoto = (berkas, { rasio = 1, lebar = 600, bulat = false } = {}) => new Promise(async (selesai, gagal) => {
+  WA.potongFoto = (berkas, { rasio = 1, lebar = 600, bulat = false, longgar = false } = {}) => new Promise(async (selesai, gagal) => {
     if (!/^image\//.test(berkas.type)) return gagal(new Error("Pilih berkas gambar (JPG, PNG, atau WebP)."));
     const alamat = URL.createObjectURL(berkas), img = new Image();
     img.src = alamat;
     try { await img.decode(); } catch (e) { return gagal(new Error("Gambar ini tidak bisa dibaca. Coba simpan ulang sebagai JPG.")); }
     const W = Math.min(360, innerWidth - 72), H = Math.round(W / rasio), base = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    // longgar: gambar boleh diperkecil sampai utuh di dalam bingkai (untuk logo), sisa bingkai transparan
+    const zMin = longgar ? Math.min(W / img.naturalWidth, H / img.naturalHeight) / base : 1;
     const d = document.createElement("dialog"); d.className = "pemotong";
-    d.innerHTML = `<form method="dialog"><h2>Atur foto</h2><p class="samar">Geser foto untuk mengatur posisi. Pakai penggeser untuk memperbesar.</p>
-      <div class="panggung${bulat ? " bulat" : ""}" style="width:${W}px;height:${H}px" tabindex="0" aria-label="Area foto. Pakai tombol panah untuk menggeser."><img alt="" draggable="false" src="${alamat}" style="width:${img.naturalWidth}px;height:${img.naturalHeight}px"></div>
-      <label class="isian">Perbesar<input type="range" min="1" max="4" step="0.01" value="1"></label>
-      <div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol" value="ok">Pakai foto</button></div></form>`;
+    d.innerHTML = `<form method="dialog"><h2>${longgar ? "Atur logo" : "Atur foto"}</h2><p class="samar">${longgar ? "Geser dan perkecil sampai seluruh logo terlihat. Area kotak-kotak akan transparan." : "Geser foto untuk mengatur posisi. Pakai penggeser untuk memperbesar."}</p>
+      <div class="panggung${bulat ? " bulat" : ""}${longgar ? " longgar" : ""}" style="width:${W}px;height:${H}px" tabindex="0" aria-label="Area foto. Pakai tombol panah untuk menggeser."><img alt="" draggable="false" src="${alamat}" style="width:${img.naturalWidth}px;height:${img.naturalHeight}px"></div>
+      <label class="isian">Perbesar<input type="range" min="${zMin.toFixed(3)}" max="4" step="0.01" value="${longgar ? zMin.toFixed(3) : 1}"></label>
+      <div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol" value="ok">${longgar ? "Pakai logo" : "Pakai foto"}</button></div></form>`;
     document.body.append(d);
     const im = d.querySelector("img"), geser = d.querySelector("[type=range]"), pg = d.querySelector(".panggung");
-    let z = 1, s = base, x = (W - img.naturalWidth * base) / 2, y = (H - img.naturalHeight * base) / 2;
-    const pas = () => { s = base * z; x = Math.min(0, Math.max(W - img.naturalWidth * s, x)); y = Math.min(0, Math.max(H - img.naturalHeight * s, y)); im.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
-    const zoom = nz => { const cx = (W / 2 - x) / s, cy = (H / 2 - y) / s; z = Math.min(4, Math.max(1, nz)); const ns = base * z; x = W / 2 - cx * ns; y = H / 2 - cy * ns; geser.value = z; pas(); };
+    let z = longgar ? zMin : 1, s = base * z, x = (W - img.naturalWidth * s) / 2, y = (H - img.naturalHeight * s) / 2;
+    const batas = (v, ruang) => Math.min(Math.max(0, ruang), Math.max(Math.min(0, ruang), v));
+    const pas = () => { s = base * z; x = batas(x, W - img.naturalWidth * s); y = batas(y, H - img.naturalHeight * s); im.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+    const zoom = nz => { const cx = (W / 2 - x) / s, cy = (H / 2 - y) / s; z = Math.min(4, Math.max(zMin, nz)); const ns = base * z; x = W / 2 - cx * ns; y = H / 2 - cy * ns; geser.value = z; pas(); };
     pas();
     geser.oninput = () => zoom(+geser.value);
     let tarik = null;
@@ -132,7 +135,8 @@
     d.addEventListener("close", () => {
       if (d.returnValue !== "ok") return tutup(null);
       const c = document.createElement("canvas"); c.width = lebar; c.height = Math.round(lebar / rasio);
-      c.getContext("2d").drawImage(img, -x / s, -y / s, W / s, H / s, 0, 0, c.width, c.height);
+      const k = c.width / W;
+      c.getContext("2d").drawImage(img, x * k, y * k, img.naturalWidth * s * k, img.naturalHeight * s * k);
       c.toBlob(b => (b && b.type === "image/webp" ? tutup(b) : c.toBlob(tutup, "image/jpeg", 0.85)), "image/webp", 0.85);
     });
     d.showModal();

@@ -202,6 +202,29 @@
     "ttg.struktur_teks": ["", "Nine divisions work together: one coordinator, two operations divisions, two strategy divisions, and four issue hubs where our research takes shape."],
     "ttg.g_koordinasi": ["Koordinasi", "Coordination"], "ttg.g_operasional": ["Operasional", "Operations"],
     "ttg.g_strategis": ["Strategi", "Strategy"], "ttg.g_hub": ["Hub isu", "Issue hubs"],
+    "lap.lihat": ["Lihat laporan", "View report"],
+    "lap.judul": ["Laporan proyek", "Project report"],
+    "lap.tutup": ["Tutup laporan", "Close report"],
+    "lap.memuat": ["Memuat laporan…", "Loading report…"],
+    "lap.kosong": ["Laporan belum tersedia untuk proyek ini.", "No report is available for this project yet."],
+    "lap.ditanam": ["bibit ditanam", "seedlings planted"],
+    "lap.target": ["target {n}", "target {n}"],
+    "lap.hidup": ["persen hidup", "survival rate"],
+    "lap.peserta": ["peserta ({l} L, {p} P)", "participants ({l} M, {p} F)"],
+    "lap.kegiatan": ["kegiatan lapangan", "field activities"],
+    "lap.rumus": ["Persen hidup = bibit hidup ÷ bibit ditanam × 100, dari pemantauan terbaru tiap blok.", "Survival rate = living seedlings ÷ seedlings planted × 100, from the latest monitoring of each block."],
+    "lap.awal": ["Data awal", "Baseline"],
+    "lap.latar": ["Latar belakang", "Background"], "lap.tujuan": ["Tujuan", "Objectives"], "lap.lingkup": ["Ruang lingkup", "Scope"], "lap.kondisi": ["Kondisi awal", "Initial conditions"],
+    "lap.luas": ["Luas", "Area"], "lap.bibit": ["Target bibit", "Seedling target"], "lap.jenis": ["Jenis tanaman", "Species"], "lap.jarak": ["Jarak tanam", "Planting distance"], "lap.peserta_t": ["Target peserta", "Participant target"],
+    "lap.tanam": ["Penanaman", "Planting"], "lap.blok": ["Blok", "Block"], "lap.batang": ["batang", "seedlings"],
+    "lap.pantau": ["Pemantauan tanaman", "Plant monitoring"], "lap.tinggi": ["tinggi", "height"], "lap.hama": ["hama", "pests"],
+    "lap.tapak": ["Kondisi tapak terbaru", "Latest site conditions"], "lap.pasang": ["Pasang surut", "Tide"], "lap.substrat": ["Substrat", "Substrate"], "lap.salinitas": ["Salinitas", "Salinity"], "lap.sampah": ["Sampah", "Waste"], "lap.abrasi": ["Abrasi", "Erosion"],
+    "lap.linimasa": ["Linimasa kegiatan", "Activity timeline"], "lap.kendala": ["Kendala", "Challenges"], "lap.tl": ["Tindak lanjut", "Follow-up"],
+    "lap.dok": ["Dokumentasi", "Documentation"], "lap.sebelum": ["Sebelum", "Before"], "lap.saat": ["Saat kegiatan", "During"], "lap.sesudah": ["Sesudah", "After"], "lap.video": ["Tonton video", "Watch video"],
+    "keg.pembersihan": ["Pembersihan", "Clean-up"], "keg.penanaman": ["Penanaman", "Planting"], "keg.pemeliharaan": ["Pemeliharaan", "Maintenance"], "keg.pelatihan": ["Pelatihan", "Training"], "keg.lainnya": ["Kegiatan lain", "Other activity"],
+    "pilar.label": ["Yang kami kerjakan", "What we do"],
+    "pilar.taut1": ["Baca artikel kami", "Read our articles"], "pilar.taut2": ["Lihat kajian kami", "See our studies"], "pilar.taut3": ["Baca policy brief", "Read our policy briefs"],
+    "pilar.taut4": ["Baca tulisan tentang hukum kehutanan", "Read about forest law"], "pilar.taut5": ["Lihat program di lapangan", "See our field programmes"], "pilar.taut6": ["Kenali mitra kolaborasi", "Meet our partners"],
     "404.judul": ["Halaman tidak ditemukan", "Page not found"]
   };
   const i = WA.bahasa === "en" ? 1 : 0;
@@ -219,5 +242,6 @@
     document.querySelectorAll("[data-t]").forEach(el => { const s = WA.t(el.dataset.t); if (s && s !== el.dataset.t) el.innerHTML = s; });
     ["placeholder", "alt", "content", "aria-label"].forEach(a => document.querySelectorAll(`[data-t-${a}]`).forEach(el => el.setAttribute(a, WA.t(el.getAttribute(`data-t-${a}`)))));
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", terap); else terap();
+  // Skrip dimuat di akhir <body>, jadi teks di atasnya sudah ada: terapkan sekarang, sebelum skrip lain membaca teksnya
+  if (document.body) terap(); else document.addEventListener("DOMContentLoaded", terap);
 })();

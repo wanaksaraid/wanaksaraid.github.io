@@ -96,8 +96,17 @@
       { pasang: [{ k: "urutan", n: "Urutan tampil", jenis: "number" }, { k: "terbit", n: "Tampil di situs", pilihan: [["ya", "Ya"], ["tidak", "Tidak"]] }] },
       { bagian: "Versi bahasa Inggris (opsional)" }, { k: "judul_en", n: "Nama kegiatan (English)" }, { k: "deskripsi_en", n: "Deskripsi (English)", jenis: "panjang" }
     ],
+    belajar: [
+      { k: "judul", n: "Judul materi", wajib: 1 },
+      { pasang: [{ k: "jenis", n: "Bentuk materi", pilihan: [["narasi", "Bacaan (narasi)"], ["video", "Video YouTube"], ["pdf", "Berkas PDF"]] }, { k: "kategori", n: "Kategori", bantu: "Misalnya Penulisan, Kehutanan, Kebijakan, Lapangan" }] },
+      { k: "ringkasan", n: "Ringkasan", jenis: "panjang", baris: 2, bantu: "Satu atau dua kalimat, tampil di kartu materi" },
+      { k: "youtube", n: "Tautan YouTube", bantu: "Misalnya https://youtu.be/xxxx. Wajib untuk materi video." },
+      { k: "berkas", n: "Berkas PDF", jenis: "pdf" },
+      { k: "isi", n: "Isi materi", jenis: "naskah" },
+      { pasang: [{ k: "urutan", n: "Urutan", jenis: "number", nol: 1 }, { k: "terbit", n: "Tampilkan ke anggota", bool: 1, bawaan: true, pilihan: [["ya", "Ya"], ["tidak", "Tidak, simpan sebagai draf"]] }] }
+    ],
     mitra: [
-      { k: "nama", n: "Nama mitra", wajib: 1 }, { k: "logo", n: "Logo", jenis: "gambar", bantu: "Sebaiknya PNG berlatar transparan. Logo tampil abu-abu dan berwarna saat disorot." },
+      { k: "nama", n: "Nama mitra", wajib: 1 }, { k: "logo", n: "Logo", jenis: "gambar", potong: 1.5, longgar: 1, bantu: "Sebaiknya PNG berlatar transparan. Logo tampil abu-abu dan berwarna saat disorot." },
       { pasang: [{ k: "kategori", n: "Kategori", bantu: "Misalnya Akademisi, Pemerintah, LSM, Komunitas, Media, atau Industri" }, { k: "tautan", n: "Situs web", bantu: "Misalnya https://ipb.ac.id" }] },
       { k: "deskripsi", n: "Bentuk kolaborasi", jenis: "panjang", bantu: "Satu atau dua kalimat, tampil saat kartu mitra diklik" },
       { k: "deskripsi_en", n: "Bentuk kolaborasi (English, opsional)", jenis: "panjang" },
@@ -109,7 +118,7 @@
       { pasang: [{ k: "kategori", n: "Kategori", bantu: "Misalnya Lapangan, Diskusi, Edukasi" }, { k: "tanggal", n: "Tanggal", jenis: "date" }] },
       { k: "urutan", n: "Urutan tampil", jenis: "number", bantu: "Angka kecil tampil lebih dulu" }
     ],
-    tim: [{ k: "nama", n: "Nama", wajib: 1 }, { k: "jabatan", n: "Jabatan", wajib: 1, pilihan: [["", "Pilih jabatan"], ...DIVISI.map(d => [d, d])] }, { k: "linkedin", n: "Tautan LinkedIn", bantu: "Salin dari profil LinkedIn, misalnya https://www.linkedin.com/in/nama-kamu" }, { k: "foto", n: "Foto", jenis: "gambar", potong: 0.8 }, { k: "urutan", n: "Urutan tampil", jenis: "number" }],
+    tim: [{ k: "nama", n: "Nama", wajib: 1 }, { k: "jabatan", n: "Jabatan", wajib: 1, pilihan: [["", "Pilih jabatan"], ...DIVISI.map(d => [d, d])] }, { k: "linkedin", n: "Tautan LinkedIn", bantu: "Salin dari profil LinkedIn, misalnya https://www.linkedin.com/in/nama-kamu" }, { k: "foto", n: "Foto", jenis: "gambar", potong: 0.8 }, { pasang: [{ k: "urutan", n: "Urutan tampil", jenis: "number", nol: 1 }, { k: "tampil", n: "Tampil di situs", bool: 1, bawaan: true, pilihan: [["ya", "Ya"], ["tidak", "Tidak"]] }] }],
     proyek: [
       { k: "nama", n: "Nama proyek", wajib: 1 }, { k: "deskripsi", n: "Deskripsi singkat", jenis: "panjang" },
       { pasang: [{ k: "nama_en", n: "Nama proyek (English, opsional)" }, { k: "deskripsi_en", n: "Deskripsi (English, opsional)" }] },
@@ -118,6 +127,12 @@
       { pasang: [{ k: "penanggung", n: "Penanggung jawab" }, { k: "status", n: "Status", pilihan: ["rencana", "berjalan", "tertunda", "selesai"] }] },
       { pasang: [{ k: "pohon", n: "Jumlah pohon ditanam", jenis: "number", bantu: "Perbarui setiap kali ada penanaman. Isi 0 kalau bukan proyek tanam." }, { k: "luas", n: "Luas area (hektare)", jenis: "number", langkah: "0.01", bantu: "Boleh dikosongkan" }] },
       { k: "publik", n: "Tampil di halaman depan situs", bool: 1, bawaan: true, pilihan: [["ya", "Ya, tampilkan di peta dan statistik"], ["tidak", "Tidak, hanya di dashboard"]] },
+      { bagian: "Data awal proyek", bantu: "Tampil di halaman proyek dan di laporan publik." },
+      { k: "latar", n: "Latar belakang", jenis: "panjang", baris: 4 }, { k: "tujuan", n: "Tujuan", jenis: "panjang", baris: 3 },
+      { pasang: [{ k: "ruang_lingkup", n: "Ruang lingkup", jenis: "panjang" }, { k: "kondisi_awal", n: "Kondisi awal", jenis: "panjang" }] },
+      { k: "foto_awal", n: "Foto kondisi awal", jenis: "banyakgambar", bantu: "Bisa pilih beberapa foto sekaligus" },
+      { pasang: [{ k: "bibit_target", n: "Jumlah bibit (target)", jenis: "number" }, { k: "peserta_target", n: "Jumlah peserta (target)", jenis: "number" }] },
+      { pasang: [{ k: "jenis_tanaman", n: "Jenis tanaman", bantu: "Misalnya Rhizophora mucronata, Avicennia marina" }, { k: "jarak_tanam", n: "Jarak tanam", bantu: "Misalnya 1 x 1 m" }] },
       { k: "sdgs", n: "Poin SDGs", jenis: "sdgs" },
       { k: "warna", n: "Warna proyek di kalender", pilihan: [["", "Otomatis"], ...PALET.map(([w, n]) => [w, n])] },
       { k: "program", n: "Program kegiatan", jenis: "panjang", baris: 6, bantu: "Tulis satu kegiatan per baris, misalnya Survei lokasi, lalu Pembibitan, lalu Penanaman." }
@@ -129,11 +144,13 @@
     if ((f.admin && !admin) || (f.hanya && f.hanya !== b.jenis)) return "";
     const v = f.bool ? ((b[f.k] ?? f.bawaan) ? "ya" : "tidak") : b[f.k] ?? "", a = `name="${f.k}"${f.wajib ? " required" : ""}`, bantu = f.bantu ? `<small>${f.bantu}</small>` : "";
     if (f.jenis === "panjang") return `<label class="isian">${f.n}<textarea ${a} rows="${f.baris || 3}">${esc(v)}</textarea>${bantu}</label>`;
-    if (f.jenis === "sdgs") return `<fieldset class="isian sdg-pilih"><legend>${f.n}</legend>${SDG.map(([n, nm, w]) => `<label style="--w:${w}"><input type="checkbox" name="sdgs" value="${n}"${(b.sdgs || []).includes(n) ? " checked" : ""}><span class="sdg-no">${n}</span>${esc(nm)}</label>`).join("")}</fieldset>`;
+    if (f.jenis === "sdgs") return `<fieldset class="isian sdg-pilih"><legend>${f.n}</legend>${SDG.map(([n, nm, w]) => `<label style="--w:${w}"><input type="checkbox" name="sdgs" value="${n}"${(b.sdgs || []).includes(n) ? " checked" : ""}><img class="sdg-ikon" src="${WA.sdgIkon(n)}" alt="" loading="lazy">${esc(nm)}</label>`).join("")}</fieldset>`;
     if (f.jenis === "peta") return `<div class="isian"><span>${f.n}</span><div class="peta peta-pilih"></div><input name="koordinat" value="${b.lat != null ? `${b.lat}, ${b.lng}` : ""}" placeholder="-6.5571, 106.7317" inputmode="decimal" aria-label="Koordinat lintang, bujur"><small>Klik peta untuk menaruh titik, atau tempel koordinat dari Google Maps (klik kanan pada lokasi, lalu klik angkanya).</small></div>`;
     if (f.grup) return `<label class="isian">${f.n}<select ${a}><option value="">Pilih</option>${f.grup.filter(([, d]) => d.length).map(([g, d]) => `<optgroup label="${esc(g)}">${d.map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</optgroup>`).join("")}${v && !f.grup.some(([, d]) => d.includes(v)) ? `<option selected>${esc(v)}</option>` : ""}</select>${bantu}</label>`;
     if (f.pilihan) return `<label class="isian">${f.n}<select ${a}>${(v && !f.pilihan.some(p => (Array.isArray(p) ? p[0] : p) === v) ? [[v, v], ...f.pilihan] : f.pilihan).map(p => (Array.isArray(p) ? p : [p, STATUS[p] || p])).map(([x, y]) => `<option value="${x}"${x === v ? " selected" : ""}>${y}</option>`).join("")}</select>${bantu}</label>`;
-    if (f.jenis === "gambar" || f.jenis === "pdf") return `<div class="isian"><span>${f.n}</span><div class="unggah" data-unggah="${f.jenis}"${f.potong ? ` data-potong="${f.potong}"` : ""}><input type="hidden" ${a} value="${esc(v)}"><span class="lihat">${f.jenis === "gambar" && WA.url(v) ? `<img src="${WA.url(v)}" alt="">` : v ? "Berkas terpasang" : ""}</span><button type="button" class="tombol polos kecil">${v ? "Ganti" : "Pilih"} ${f.jenis === "gambar" ? "gambar" : "PDF"}</button>${v ? '<button type="button" class="tombol polos kecil" data-lepas>Lepas</button>' : ""}<input type="file" accept="${f.jenis === "gambar" ? "image/*" : "application/pdf"}" hidden></div></div>`;
+    if (f.jenis === "gambar" || f.jenis === "pdf") return `<div class="isian"><span>${f.n}</span><div class="unggah" data-unggah="${f.jenis}"${f.potong ? ` data-potong="${f.potong}"` : ""}${f.longgar ? " data-longgar" : ""}><input type="hidden" ${a} value="${esc(v)}"><span class="lihat">${f.jenis === "gambar" && WA.url(v) ? `<img src="${WA.url(v)}" alt="">` : v ? "Berkas terpasang" : ""}</span><button type="button" class="tombol polos kecil">${v ? "Ganti" : "Pilih"} ${f.jenis === "gambar" ? "gambar" : "PDF"}</button>${v ? '<button type="button" class="tombol polos kecil" data-lepas>Lepas</button>' : ""}<input type="file" accept="${f.jenis === "gambar" ? "image/*" : "application/pdf"}" hidden></div></div>`;
+    if (f.jenis === "arsip") return `<div class="isian"><span>${f.n}</span><div class="unggah" data-unggah="arsip" data-folder="${f.folder || "keu"}"><input type="hidden" ${a} value="${esc(v)}"><span class="lihat">${v ? '<a href="#" data-buka-arsip>Berkas terpasang</a>' : ""}</span><button type="button" class="tombol polos kecil">${v ? "Ganti" : "Pilih"} berkas</button>${v ? '<button type="button" class="tombol polos kecil" data-lepas>Lepas</button>' : ""}<input type="file" accept="image/*,application/pdf" hidden></div><small>${f.bantu || "Foto atau PDF. Hanya bisa dibuka pengurus yang berhak, tidak tampil di situs."}</small></div>`;
+    if (f.jenis === "banyakgambar") { const r = Array.isArray(v) ? v : []; return `<div class="isian"><span>${f.n}</span><div class="unggah-banyak" data-banyak><input type="hidden" ${a} value="${esc(JSON.stringify(r))}"><div class="jajar">${r.map(u => `<figure data-u="${esc(u)}"><img src="${WA.url(u)}" alt=""><button type="button" aria-label="Lepas foto">×</button></figure>`).join("")}</div><button type="button" class="tombol polos kecil">Tambah foto</button><input type="file" accept="image/*" multiple hidden></div>${bantu}</div>`; }
     if (f.jenis === "naskah") return `<div class="isian"><span>${f.n}</span><div class="penyunting"><div class="alat">
       ${[["## ", "Judul bagian"], ["**", "Tebal"], ["*", "Miring"], ["- ", "Daftar"], ["> ", "Kutipan"], ["tautan", "Tautan"], ["gambar", "Gambar"]].map(([t, n]) => `<button type="button" data-alat="${t}">${n}</button>`).join("")}<input type="file" accept="image/*" hidden></div>
       <div class="belah"><textarea ${a} aria-label="Isi tulisan" placeholder="Mulai menulis di sini. Pratinjau muncul di sebelahnya.">${esc(v)}</textarea><div class="pratinjau"><div class="prosa"></div></div></div></div></div>`;
@@ -143,7 +160,7 @@
   function borang(tabel, b, judul, selesai, khusus) {
     const d = document.createElement("dialog"), daftarIsian = khusus || ISIAN[tabel];
     const rata = daftarIsian.flatMap(f => f.pasang || [f]).filter(f => f.k);
-    if (tabel === "tulisan" || tabel === "proyek") d.className = "lebar";
+    if (tabel === "tulisan" || tabel === "proyek" || tabel === "belajar") d.className = "lebar";
     d.innerHTML = `<form><h2>${esc(judul)}</h2>${daftarIsian.map(f => isian(f, b)).join("")}<div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Simpan</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
     const f = d.querySelector("form"); let berubah = false, sibuk = 0;
@@ -161,12 +178,36 @@
       berkas.onchange = async () => {
         const x = berkas.files[0]; if (!x) return;
         if (u.dataset.unggah === "pdf" && x.type !== "application/pdf") return sapa("Pilih berkas PDF.", true);
+        if (u.dataset.unggah === "arsip") {
+          if (x.size > 10485760) return sapa("Ukuran berkas paling besar 10 MB.", true);
+          const t = tombol.textContent; tombol.textContent = "Mengunggah…"; tombol.disabled = true; sibuk++;
+          const h = await coba(async () => data.unggahArsip(/^image\//.test(x.type) ? await kecilkan(x) : x, b.proyek_id, u.dataset.folder));
+          sibuk--; tombol.textContent = t; tombol.disabled = false; berkas.value = "";
+          if (h) { nilai.value = h; berubah = true; u.querySelector(".lihat").textContent = x.name; }
+          return;
+        }
         if (u.dataset.unggah === "pdf" && (x.size > (WA.contoh ? 1.5e6 : 10485760))) return sapa(WA.contoh ? "Di mode contoh, PDF paling besar 1,5 MB." : "Ukuran PDF paling besar 10 MB.", true);
         let kirim = x;
-        if (u.dataset.potong) { try { kirim = await WA.potongFoto(x, { rasio: +u.dataset.potong, lebar: 800 }); } catch (er) { return sapa(er.message, true); } if (!kirim) return; }
+        if (u.dataset.potong) { try { kirim = await WA.potongFoto(x, { rasio: +u.dataset.potong, lebar: 800, longgar: "longgar" in u.dataset }); } catch (er) { return sapa(er.message, true); } if (!kirim) return; }
         const t = tombol.textContent; tombol.textContent = "Mengunggah…"; tombol.disabled = true;
         const h = await unggah(kirim); tombol.textContent = t; tombol.disabled = false; berkas.value = "";
         if (h) { nilai.value = h; berubah = true; u.querySelector(".lihat").innerHTML = u.dataset.unggah === "gambar" ? `<img src="${WA.url(h)}" alt="">` : "Berkas terpasang"; }
+      };
+    });
+    d.querySelectorAll("[data-buka-arsip]").forEach(a => (a.onclick = async e => { e.preventDefault(); const u = await coba(() => data.tautanArsip(a.closest(".unggah").querySelector("[type=hidden]").value)); if (u) window.open(u, "_blank", "noopener"); }));
+    d.querySelectorAll("[data-banyak]").forEach(u => {
+      const nilai = u.querySelector("[type=hidden]"), jajar = u.querySelector(".jajar"), berkas = u.querySelector("[type=file]"), tombol = u.querySelector("button.tombol");
+      const tulisNilai = () => { nilai.value = JSON.stringify([...jajar.querySelectorAll("figure")].map(x => x.dataset.u)); berubah = true; };
+      jajar.onclick = e => { const x = e.target.closest("button"); if (x) { x.closest("figure").remove(); tulisNilai(); } };
+      tombol.onclick = () => berkas.click();
+      berkas.onchange = async () => {
+        const daftar = [...berkas.files]; berkas.value = "";
+        for (const [i, x] of daftar.entries()) {
+          tombol.textContent = `Mengunggah ${i + 1} dari ${daftar.length}…`; tombol.disabled = true;
+          const h = await unggah(x);
+          if (h) { jajar.insertAdjacentHTML("beforeend", `<figure data-u="${esc(h)}"><img src="${WA.url(h)}" alt=""><button type="button" aria-label="Lepas foto">×</button></figure>`); tulisNilai(); }
+        }
+        tombol.textContent = "Tambah foto"; tombol.disabled = false;
       };
     });
     const pp = d.querySelector(".peta-pilih");
@@ -202,6 +243,12 @@
       for (const x of ["mulai", "selesai", "tenggat", "tanggal_surat", "tanggal_lahir"]) if (x in isi && !isi[x]) isi[x] = null;
       for (const x of Object.keys(isi)) if (x.endsWith("_id") && x !== "proyek_id" && !isi[x]) isi[x] = null;
       rata.filter(x => x.bool).forEach(x => (isi[x.k] = isi[x.k] === "ya"));
+      for (const x of rata) {
+        if (!(x.k in isi)) continue;
+        if (x.jenis === "number") { const v = String(isi[x.k] ?? "").trim().replace(",", "."); isi[x.k] = v === "" ? (x.nol ? 0 : null) : Number(v); if (Number.isNaN(isi[x.k])) return sapa(`${x.n} harus berupa angka.`, true); if (isi[x.k] < 0) return sapa(`${x.n} tidak boleh negatif.`, true); }
+        if (x.jenis === "date" && !isi[x.k]) isi[x.k] = null;
+        if (x.jenis === "banyakgambar") { try { isi[x.k] = JSON.parse(isi[x.k] || "[]"); } catch (e) { isi[x.k] = []; } }
+      }
       if (rata.some(x => x.jenis === "sdgs")) isi.sdgs = fd.getAll("sdgs").map(Number);
       if ("koordinat" in isi) {
         const t = isi.koordinat.trim(), m = t.match(/^(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)$/); delete isi.koordinat;
@@ -215,6 +262,13 @@
       if (tabel === "mitra" && isi.tautan) { isi.tautan = isi.tautan.trim(); if (!/^https?:\/\//i.test(isi.tautan)) isi.tautan = "https://" + isi.tautan; }
       if (isi.linkedin) { isi.linkedin = isi.linkedin.trim(); if (!/^https?:\/\//i.test(isi.linkedin)) isi.linkedin = "https://" + isi.linkedin; if (!/^https:\/\/([a-z]+\.)?linkedin\.com\//i.test(isi.linkedin)) return sapa("Tautan LinkedIn harus diawali https://www.linkedin.com/", true); }
       if (tabel === "kegiatan") isi.terbit = isi.terbit === "ya";
+      if (tabel === "belajar") {
+        isi.youtube = (isi.youtube || "").trim();
+        if (isi.youtube && !ytId(isi.youtube)) return sapa("Tautan YouTube belum dikenali. Salin dari tombol Bagikan di YouTube.", true);
+        if (isi.jenis === "video" && !isi.youtube) return sapa("Materi video butuh tautan YouTube.", true);
+        if (isi.jenis === "pdf" && !isi.berkas) return sapa("Unggah berkas PDF-nya dulu.", true);
+        if (isi.jenis === "narasi" && !isi.isi.trim()) return sapa("Isi materi masih kosong.", true);
+      }
       if (tabel === "proyek") { isi.pohon = Math.max(0, parseInt(isi.pohon) || 0); isi.luas = String(isi.luas ?? "").trim() === "" ? null : Math.max(0, parseFloat(String(isi.luas).replace(",", ".")) || 0); }
       if (isi.mulai && (isi.tenggat || isi.selesai) && (isi.tenggat || isi.selesai) < isi.mulai) return sapa("Tanggal akhir lebih awal dari tanggal mulai.", true);
       if (tabel === "tulisan") { isi.slug = WA.slug(isi.slug || isi.judul) || "tulisan-" + Date.now(); isi.jenis = b.jenis; if (!admin && isi.status === "terbit") isi.status = "draf"; if (!admin && isi.status === "ditolak") isi.status = "draf"; if (isi.status !== "draf" && !isi.isi.trim() && !isi.berkas) return sapa(b.jenis === "kajian" ? "Isi kajian masih kosong. Tulis isinya atau unggah berkas PDF." : "Isi tulisan masih kosong.", true); }
@@ -240,7 +294,7 @@
   // Tugas yang boleh dilihat: pemberi, penerima, dan admin (database juga menyaringnya)
   const tugasTerlihat = async proyek => (await data.daftar("tugas", proyek ? { saring: { proyek_id: proyek }, urut: "tenggat" } : { urut: "tenggat" }))
     .filter(x => admin || x.pembuat === saya.id || x.petugas_id === saya.id);
-  const chipSdg = (daftar, panjang) => ((daftar || []).length ? `<div class="sdg-chip">${SDG.filter(([n]) => daftar.includes(n)).map(([n, nm, w]) => `<span style="--w:${w}" title="SDG ${n}: ${esc(nm)}">${panjang ? `${n}. ${esc(nm)}` : `SDG ${n}`}</span>`).join("")}</div>` : "");
+  const chipSdg = (daftar, panjang) => ((daftar || []).length ? `<div class="sdg-chip">${SDG.filter(([n]) => daftar.includes(n)).map(([n, nm, w]) => `<img class="sdg-ikon${panjang ? " besar" : ""}" src="${WA.sdgIkon(n)}" alt="SDG ${n}: ${esc(nm)}" title="SDG ${n}: ${esc(nm)}" loading="lazy">`).join("")}</div>` : "");
   const durasi = p => {
     if (!p.mulai && !p.tenggat) return "Tanggal belum ditentukan";
     if (!p.mulai || !p.tenggat) return p.mulai ? "Mulai " + tgl2(p.mulai) : "Selesai " + tgl2(p.tenggat);
@@ -502,7 +556,7 @@
   });
   const pilihUrut = (nilai, label) => `<label class="urut">Urutkan<select data-urut aria-label="Urutkan ${label}">${[["masuk-turun", "Diajukan terbaru"], ["masuk-naik", "Diajukan terlama"], ["tenggat-naik", `${label} terdekat`], ["tenggat-turun", `${label} terjauh`]].map(([k, n]) => `<option value="${k}"${k === nilai ? " selected" : ""}>${n}</option>`).join("")}</select></label>`;
   /* ---------- Kerangka ---------- */
-  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
+  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ["belajar", "Learning Hub"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
     <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <button class="akunku" id="akunku" aria-label="Buka profil akunku"></button></aside>
@@ -552,7 +606,7 @@
       return [atas("Proyek", anggota ? "Proyek komunitas yang sedang dan akan dilaksanakan. Daftar saat pendaftarannya dibuka." : "Peta, capaian SDGs, dan kemajuan semua proyek komunitas.", admin ? '<button class="tombol" id="baru">Tambah proyek</button>' : "") +
         `<div class="angka"><span><b>${p.length}</b><span>proyek tercatat</span></span><span><b>${p.filter(x => x.status === "berjalan").length}</b><span>sedang berjalan</span></span><span><b>${p.filter(x => x.status === "selesai").length}</b><span>selesai dilaksanakan</span></span><span><b>${Object.keys(hit).length}</b><span>dari 17 SDGs tersentuh</span></span></div>
         <div class="dua lebar-peta"><section class="panel"><h2>Peta lokasi proyek</h2>${titik.length ? '<div class="peta" id="peta-semua" role="region" aria-label="Peta lokasi proyek"></div>' : '<p class="samar">Belum ada proyek dengan titik GPS.</p>'}<p class="samar kecil-teks">${titik.length} dari ${p.length} proyek punya titik lokasi.</p></section>
-        <section class="panel"><h2>Poin SDGs</h2>${urut.length ? `<div class="sdg-batang">${urut.map(([n, nm, w]) => `<div><span class="sdg-no" style="--w:${w}">${n}</span><span class="sdg-nama">${esc(nm)}</span><b>${hit[n]}</b><i style="--w:${w};width:${(100 * hit[n]) / maks}%"></i></div>`).join("")}</div>` : '<p class="samar">Belum ada proyek yang ditandai SDGs.</p>'}</section></div>` +
+        <section class="panel"><h2>Poin SDGs</h2>${urut.length ? `<div class="sdg-batang">${urut.map(([n, nm, w]) => `<div><img class="sdg-ikon" src="${WA.sdgIkon(n)}" alt="SDG ${n}" loading="lazy"><span class="sdg-nama">${esc(nm)}</span><b>${hit[n]}</b><i style="--w:${w};width:${(100 * hit[n]) / maks}%"></i></div>`).join("")}</div>` : '<p class="samar">Belum ada proyek yang ditandai SDGs.</p>'}</section></div>` +
         (p.length ? `<h2 class="sub">Semua proyek</h2><div class="proyek-grid">${p.map(x => { const n = persenProyek(rk, x.id); return `<a class="panel proyek-kartu" href="#proyek/${x.id}"><div>${lencana(x.status)}${x.pendaftaran_buka ? ' <span class="status terbuka">Pendaftaran dibuka</span>' : ""}</div><h2>${esc(x.nama)}</h2><p>${esc(x.lokasi || x.deskripsi)}</p>${chipSdg(x.sdgs)}${bar(n)}<div class="kaki-kartu"><span>${n}% tugas selesai</span><small>${durasi(x)}</small></div></a>`; }).join("")}</div>` : `<div class="panel">${admin ? "Belum ada proyek. Tambahkan proyek pertama." : "Belum ada proyek."}</div>`),
       () => {
         klik("#baru", () => borang("proyek", { status: "rencana", sdgs: [] }, "Tambah proyek", h => (location.hash = "proyek/" + h.id)));
@@ -562,6 +616,24 @@
     async satuProyek(id) {
       const p = await data.satu("proyek", { id });
       if (!p) return [atas("Proyek tidak ditemukan", "", '<a class="tombol" href="#proyek">Semua proyek</a>')];
+      const [, , tabMinta = "ikhtisar", sub] = location.hash.slice(1).split("/");
+      const TABS = [["ikhtisar", "Ikhtisar"], ...(pengurus ? [["lapangan", "Data lapangan"], ["keuangan", "Keuangan"], ["tim", "Tim proyek"], ["tugas", "Tugas & catatan"]] : [])];
+      const tab = TABS.some(t => t[0] === tabMinta) ? tabMinta : "ikhtisar";
+      const kepala = `<p style="margin-bottom:10px"><a href="#proyek">Semua proyek</a></p>` + atas(esc(p.nama), esc(p.deskripsi), admin ? '<button class="tombol polos" id="ubah">Ubah proyek</button><button class="tombol bahaya" id="hapus">Hapus</button>' : "") +
+        (TABS.length > 1 ? `<nav class="tab-proyek" aria-label="Bagian proyek">${TABS.map(([k, n]) => `<a href="#proyek/${id}/${k}"${k === tab ? ' aria-current="page"' : ""}>${n}</a>`).join("")}</nav>` : "");
+      const pasangKepala = () => {
+        klik("#ubah", () => borang("proyek", p, "Ubah proyek", buka));
+        klik("#hapus", async () => { if (await tanya("Hapus proyek ini?", `"${p.nama}" beserta semua tugas, catatan, pendaftar, data lapangan, dan keuangannya akan dihapus permanen.`, "Hapus proyek")) if ((await coba(() => data.hapus("proyek", id))) !== false) { sapa("Proyek dihapus"); location.hash = "proyek"; } });
+      };
+      if (["lapangan", "keuangan", "tim"].includes(tab)) {
+        const [h, ps] = await WA.ModulProyek.tab(konteks(), p, tab, sub);
+        return [kepala + h, () => { pasangKepala(); if (ps) ps(); }];
+      }
+      let lap = null;
+      if (tab === "ikhtisar") {
+        if (pengurus) { const [tanam, pantau, kegiatan] = await Promise.all(["lap_tanam", "lap_pantau", "lap_kegiatan"].map(t => data.daftar(t, { saring: { proyek_id: id } }))); lap = { ringkasan: WA.hitungLaporan(p, { tanam, pantau, kegiatan }) }; }
+        else lap = await data.rpc("laporan_proyek", { pid: id }).catch(() => null);
+      }
       const [rk, t, c, daftarku, semuaDaftar, para, profil] = await Promise.all([kemajuanProyek(), pengurus ? tugasTerlihat(id) : [], data.daftar("catatan", { saring: { proyek_id: id }, urut: "dibuat", turun: true }),
         data.daftar("pendaftaran", { saring: { proyek_id: id, pembuat: saya.id } }), admin ? data.daftar("pendaftaran", { saring: { proyek_id: id }, urut: "dibuat" }) : [], pengurus ? daftarPengurus() : [], admin ? data.daftar("profil") : []]);
       const n = persenProyek(rk, id), program = String(p.program || "").split("\n").map(x => x.trim()).filter(Boolean), form = p.formulir || [], milikku = daftarku[0];
@@ -585,14 +657,13 @@
       const tugasHtml = pengurus ? `<div class="atas-panel" style="margin:8px 0 14px"><h2 class="sub" style="margin:0">Tugas</h2><button class="tombol kecil" id="tugas-baru">Tambah tugas</button></div>
         <p class="samar" style="margin-bottom:14px">${admin ? "Semua tugas di proyek ini." : "Hanya tugas yang kamu berikan atau yang diberikan kepadamu."}</p>
         <div class="papan">${["belum", "dikerjakan", "selesai"].map(s => `<section class="kolom"><h2><span>${STATUS[s]}</span><span>${kolom(s).length}</span></h2>${kolom(s).map(x => kartuTugas(x, namaPengurus)).join("") || '<p class="samar kecil-teks">Kosong</p>'}</section>`).join("")}</div>` : "";
-      return [`<p style="margin-bottom:10px"><a href="#proyek">Semua proyek</a></p>` + atas(esc(p.nama), esc(p.deskripsi), admin ? '<button class="tombol polos" id="ubah">Ubah proyek</button><button class="tombol bahaya" id="hapus">Hapus</button>' : "") +
-        `<div class="dua">${detail}${peta || daftar}</div>${peta ? daftar : ""}${tugasHtml}
-        <section class="panel" style="margin-top:24px"><h2>Catatan perkembangan</h2>${pengurus ? '<form class="borang" id="catat" style="margin-bottom:20px"><label>Tulis perkembangan terbaru<textarea name="isi" required maxlength="4000" style="min-height:90px"></textarea></label><button class="tombol kecil">Tambah catatan</button></form>' : ""}
-        ${c.map(x => `<div class="catat"><p>${esc(x.isi)}</p><small>${esc(x.penulis)}, ${tgl(x.dibuat)}</small></div>`).join("") || '<p class="samar">Belum ada catatan.</p>'}</section>`,
+      const catatanHtml = `<section class="panel" style="margin-top:24px"><h2>Catatan perkembangan</h2>${pengurus ? '<form class="borang" id="catat" style="margin-bottom:20px"><label>Tulis perkembangan terbaru<textarea name="isi" required maxlength="4000" style="min-height:90px"></textarea></label><button class="tombol kecil">Tambah catatan</button></form>' : ""}
+        ${c.map(x => `<div class="catat"><p>${esc(x.isi)}</p><small>${esc(x.penulis)}, ${tgl(x.dibuat)}</small></div>`).join("") || '<p class="samar">Belum ada catatan.</p>'}</section>`;
+      return [kepala + (tab === "tugas" ? tugasHtml + catatanHtml :
+        WA.ModulProyek.dataAwal(konteks(), p, lap) + `<div class="dua">${detail}${peta || daftar}</div>${peta ? daftar : ""}${pengurus ? "" : catatanHtml}`),
       () => {
         const el = isi.querySelector("#peta-satu"); if (el) buatPeta(el, [p], 11);
-        klik("#ubah", () => borang("proyek", p, "Ubah proyek", buka));
-        klik("#hapus", async () => { if (await tanya("Hapus proyek ini?", `"${p.nama}" beserta semua tugas, catatan, dan pendaftarnya akan dihapus permanen.`, "Hapus proyek")) if ((await coba(() => data.hapus("proyek", id))) !== false) { sapa("Proyek dihapus"); location.hash = "proyek"; } });
+        pasangKepala();
         klik("#atur-daftar", () => aturPendaftaran(p));
         klik("#unduh", () => unduhCsv(`pendaftar-${WA.slug(p.nama)}.csv`, [["Nama", "Email", ...form.map(f => f.label), "Tanggal daftar"], ...semuaDaftar.map(x => [x.nama, (profil.find(y => y.id === x.pembuat) || {}).email || "", ...form.map(f => (x.jawaban || {})[f.label] ?? ""), x.dibuat])]));
         if (admin) buang("pendaftaran", semuaDaftar, "nama");
@@ -734,8 +805,44 @@
     },
     async tim() {
       const r = await data.daftar("tim", { urut: "urutan" });
-      return [atas("Tim", "Orang yang diperkenalkan di beranda, lengkap dengan jabatan dan LinkedIn.", '<button class="tombol" id="baru">Tambah orang</button>') + `<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th></th><th>Nama</th><th>Urutan</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${WA.url(x.foto) ? `<img class="mini" src="${WA.url(x.foto)}" alt="">` : ""}</td><td><b>${esc(x.nama)}</b><small>${esc(x.jabatan)}${x.linkedin ? ", ada LinkedIn" : ""}</small></td><td>${x.urutan}</td>${tombolBaris(x)}</tr>`).join("")}</tbody></table>` : "Belum ada anggota tim. Tambahkan supaya tampil di beranda."}</div>`,
-      () => { klik("#baru", () => borang("tim", { urutan: r.length + 1 }, "Tambah orang", buka)); klik("[data-ubah]", i => borang("tim", r.find(x => x.id === i), "Ubah data", buka)); buang("tim", r, "nama"); }];
+      const sembunyi = r.filter(x => x.tampil === false).length;
+      return [atas("Tim", "Orang yang diperkenalkan di halaman Tentang Kami. Pengurus yang disetujui otomatis masuk ke sini dalam keadaan tersembunyi; tampilkan setelah datanya dicek.", '<button class="tombol" id="baru">Tambah orang</button>') + `${sembunyi ? `<div class="peringatan info"><b>${sembunyi} orang belum ditampilkan.</b> Cek nama, jabatan, dan fotonya, lalu klik Tampilkan.</div>` : ""}<div class="panel">${r.length ? `<table class="tabel"><thead><tr><th></th><th>Nama</th><th>Urutan</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x => `<tr><td>${WA.url(x.foto) ? `<img class="mini" src="${WA.url(x.foto)}" alt="">` : ""}</td><td><b>${esc(x.nama)}</b><small>${esc(x.jabatan)}${x.linkedin ? ", ada LinkedIn" : ""}${x.profil_id ? ", dari akun pengurus" : ""}</small></td><td>${x.urutan}</td><td>${x.tampil === false ? '<span class="status">Tersembunyi</span>' : '<span class="status terbit">Tampil</span>'}<button class="tombol polos kecil" data-tampil="${x.tampil === false ? "ya" : "tidak"}" data-id="${x.id}" style="margin-left:8px">${x.tampil === false ? "Tampilkan" : "Sembunyikan"}</button></td>${tombolBaris(x)}</tr>`).join("")}</tbody></table>` : "Belum ada anggota tim."}</div>`,
+      () => {
+        klik("#baru", () => borang("tim", { urutan: r.length + 1, tampil: true }, "Tambah orang", buka)); klik("[data-ubah]", i => borang("tim", r.find(x => x.id === i), "Ubah data", buka)); buang("tim", r, "nama");
+        klik("[data-tampil]", async (i, b) => { if ((await coba(() => data.simpan("tim", { id: i, tampil: b.dataset.tampil === "ya" }))) !== false) { sapa(b.dataset.tampil === "ya" ? "Ditampilkan di situs" : "Disembunyikan dari situs"); buka(); } });
+      }];
+    },
+    async belajar(id) {
+      const [r0, selesai] = await Promise.all([data.daftar("belajar", { urut: "urutan" }), data.daftar("belajar_selesai", { saring: { profil_id: saya.id } })]);
+      const r = r0.filter(x => admin || x.terbit !== false).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(b.dibuat).localeCompare(String(a.dibuat)));
+      const sudah = new Set(selesai.map(x => x.belajar_id)), JENIS_B = { video: "Video", narasi: "Bacaan", pdf: "PDF" };
+      const gambar = x => (ytId(x.youtube) ? `<img src="https://i.ytimg.com/vi/${ytId(x.youtube)}/hqdefault.jpg" alt="" loading="lazy">` : `<span class="ikon-materi ${x.jenis}" aria-hidden="true">${x.jenis === "pdf" ? "PDF" : "Aa"}</span>`);
+      if (id) {
+        const x = r.find(y => y.id === id);
+        if (!x) return [atas("Materi tidak ditemukan", "", '<a class="tombol" href="#belajar">Kembali ke Learning Hub</a>')];
+        const i = r.indexOf(x), lanjut = r[i + 1];
+        return [`<p style="margin-bottom:10px"><a href="#belajar">Learning Hub</a></p>` + atas(esc(x.judul), esc([JENIS_B[x.jenis], x.kategori].filter(Boolean).join(", ")), (admin ? '<button class="tombol polos" id="ubah">Ubah</button><button class="tombol bahaya" id="hapus">Hapus</button>' : "") + `<button class="tombol${sudah.has(x.id) ? " polos" : ""}" id="tandai">${sudah.has(x.id) ? "✓ Sudah dipelajari" : "Tandai sudah dipelajari"}</button>`) +
+          `<article class="panel materi">${x.terbit === false ? '<p class="peringatan info">Draf. Belum terlihat oleh anggota.</p>' : ""}${x.ringkasan ? `<p class="ringkas-materi">${esc(x.ringkasan)}</p>` : ""}
+          ${ytId(x.youtube) ? `<div class="video-materi"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(x.youtube)}?rel=0" title="${esc(x.judul)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>` : ""}
+          ${(x.isi || "").trim() ? `<div class="prosa">${WA.markdown(x.isi)}</div>` : ""}
+          ${WA.url(x.berkas) ? `<div class="atas-panel" style="margin-top:20px"><h2>Berkas PDF</h2><a class="tombol polos kecil" href="${WA.url(x.berkas)}" target="_blank" rel="noopener">Buka PDF</a></div><div class="pdf-materi" id="pdf-materi"><p class="samar">Memuat PDF…</p></div>` : ""}</article>
+          ${lanjut ? `<a class="panel materi-lanjut" href="#belajar/${lanjut.id}"><small>Materi berikutnya</small><b>${esc(lanjut.judul)}</b></a>` : ""}`,
+        () => {
+          klik("#ubah", () => borang("belajar", x, "Ubah materi", buka));
+          klik("#hapus", async () => { if (await tanya("Hapus materi ini?", `"${x.judul}" akan dihapus permanen.`, "Hapus")) if ((await coba(() => data.hapus("belajar", x.id))) !== false) { sapa("Materi dihapus"); location.hash = "belajar"; } });
+          klik("#tandai", async () => { const h = await coba(() => (sudah.has(x.id) ? data.hapusSaring("belajar_selesai", { profil_id: saya.id, belajar_id: x.id }) : data.simpan("belajar_selesai", { profil_id: saya.id, belajar_id: x.id }))); if (h !== false) { sapa(sudah.has(x.id) ? "Tanda dihapus" : "Ditandai sudah dipelajari"); buka(); } });
+          const w = isi.querySelector("#pdf-materi"); if (w) tampilPdf(w, WA.url(x.berkas));
+        }];
+      }
+      const kat = [...new Set(r.map(x => x.kategori).filter(Boolean))], n = r.filter(x => x.terbit !== false).length, jadi = r.filter(x => x.terbit !== false && sudah.has(x.id)).length;
+      return [atas("Learning Hub", "Panduan menulis, pengetahuan kehutanan, dan materi lain dari admin. Tonton videonya, baca narasinya, atau buka PDF-nya.", admin ? '<button class="tombol" id="baru">Tambah materi</button>' : "") +
+        (n ? `<div class="panel kemajuan-belajar"><div><b>${jadi} dari ${n} materi sudah kamu pelajari</b>${bar(n ? Math.round((100 * jadi) / n) : 0)}</div></div>` : "") +
+        (kat.length > 1 ? `<div class="saring-belajar" role="group" aria-label="Kategori"><button aria-pressed="true" data-kat="">Semua</button>${kat.map(k => `<button aria-pressed="false" data-kat="${esc(k)}">${esc(k)}</button>`).join("")}</div>` : "") +
+        (r.length ? `<div class="materi-grid">${r.map(x => `<a class="panel materi-kartu" href="#belajar/${x.id}" data-kat="${esc(x.kategori)}"><div class="sampul-materi">${gambar(x)}<span class="jenis-materi">${JENIS_B[x.jenis]}</span>${sudah.has(x.id) ? '<span class="cek-materi" aria-label="Sudah dipelajari">✓</span>' : ""}</div><div class="isi-kartu">${x.kategori ? `<small>${esc(x.kategori)}</small>` : ""}<h2>${esc(x.judul)}</h2>${x.ringkasan ? `<p>${esc(x.ringkasan)}</p>` : ""}${x.terbit === false ? '<span class="status">Draf</span>' : ""}</div></a>`).join("")}</div>` : `<div class="panel">${admin ? "Belum ada materi. Tambahkan panduan pertama, misalnya cara menulis artikel untuk situs." : "Belum ada materi. Admin akan segera menambahkannya."}</div>`),
+      () => {
+        klik("#baru", () => borang("belajar", { jenis: "narasi", urutan: r.length + 1, terbit: true }, "Tambah materi", h => (location.hash = "belajar/" + h.id)));
+        isi.querySelectorAll("[data-kat]").forEach(b => b.tagName === "BUTTON" && (b.onclick = () => { isi.querySelectorAll(".saring-belajar button").forEach(x => x.setAttribute("aria-pressed", x === b)); isi.querySelectorAll(".materi-kartu").forEach(k => (k.hidden = !!b.dataset.kat && k.dataset.kat !== b.dataset.kat)); }));
+      }];
     },
     async mitra() {
       const r = await data.daftar("mitra", { urut: "urutan" });
@@ -830,6 +937,23 @@
       sapa(`${awal} ${h && h.contoh ? "Di mode contoh tidak ada email yang dikirim." : `Email pemberitahuan terkirim ke ${x.email}.`}`.trim());
     } catch (e) { sapa(`${awal} Email pemberitahuan belum terkirim: ${WA.pesanGalat(e)}`.trim(), true); }
   }
+  const ytId = u => (String(u || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
+  // Tampilkan PDF per halaman (pdf.js) di dalam dashboard
+  async function tampilPdf(wadah, alamat) {
+    try {
+      const pdfjs = await import(new URL("vendor/pdf.min.mjs", location.href).href);
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", location.href).href;
+      const dok = await pdfjs.getDocument({ url: alamat }).promise;
+      wadah.innerHTML = "";
+      for (let n = 1; n <= dok.numPages; n++) {
+        const hal = await dok.getPage(n), v1 = hal.getViewport({ scale: 1 }), skala = (wadah.clientWidth / v1.width) * Math.min(2, devicePixelRatio || 1), v = hal.getViewport({ scale: skala });
+        const c = document.createElement("canvas"); c.width = v.width; c.height = v.height; c.setAttribute("aria-label", "Halaman " + n);
+        wadah.append(c); await hal.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+      }
+    } catch (e) { console.warn(e); wadah.innerHTML = '<p class="samar">PDF tidak bisa ditampilkan di sini. Pakai tombol Buka PDF.</p>'; }
+  }
+  // Bekal untuk modul data proyek (js/proyek-modul.js)
+  function konteks() { return { data, saya, admin, pengurus, esc, tgl, sapa, coba, tanya, borang, kecilkan, buka, klik, hariIni, unduhCsv, daftarPengurus, bar, isi }; }
   function tombolBaris(x) { return `<td><span class="aksi-baris"><button class="tombol polos kecil" data-ubah data-id="${x.id}">Ubah</button><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button></span></td>`; }
   function buang(tabel, r, k) { klik("[data-buang]", async i => { const x = r.find(y => y.id === i); if (await tanya("Hapus data ini?", `"${x[k]}" akan dihapus permanen.`, "Hapus")) if ((await coba(() => data.hapus(tabel, i))) !== false) { sapa("Dihapus"); buka(); } }); }
 
