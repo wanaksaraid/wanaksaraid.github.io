@@ -39,7 +39,7 @@
 
   /* ---------- Mode contoh ---------- */
   function buatContoh() {
-    const KUNCI = "wa-contoh-v7", SESI = "wa-contoh-sesi";
+    const KUNCI = "wa-contoh-v8", SESI = "wa-contoh-sesi";
     const baru = () => JSON.parse(JSON.stringify({ ...window.WA_AWAL, ...window.WA_CONTOH }));
     let memori = null;
     const baca = () => {
@@ -66,7 +66,11 @@
       if (t === "surat" && !lama) x.pengaju = namaDari(x.pembuat);
       if (t === "desain" && !admin && !lama) Object.assign(x, { pic_id: null, status: "To Do", unggah: "Queue" });
       if (t === "desain") x.pic = x.pic_id ? namaDari(x.pic_id) : "";
-      if (t === "pendaftaran") x.nama = namaDari(x.pembuat);
+      if (t === "pendaftaran") {
+        x.nama = namaDari(x.pembuat);
+        if (!admin) { x.status = lama ? lama.status : "menunggu"; x.catatan_admin = lama ? lama.catatan_admin : ""; }
+        else if (!lama || x.status !== lama.status) x.diputus = x.status && x.status !== "menunggu" ? new Date().toISOString() : null;
+      }
       if (t === "keu_pencairan" && !admin) x.status = lama ? lama.status : "diajukan";
     };
     return {
@@ -87,6 +91,7 @@
           const d = baca();
           if (nama === "konfirmasi_email") return null;
           if (nama === "laporan_proyek") return laporanLokal(d, arg.pid);
+          if (nama === "grup_proyek") { const s = saya(), g = (d.proyek_grup || []).find(x => x.proyek_id === arg.pid); if (!g) return null; return ["admin", "pengurus"].includes(s?.peran) || (d.pendaftaran || []).some(x => x.proyek_id === arg.pid && x.pembuat === s?.id && x.status === "diterima") ? g.wa : null; }
           if (nama === "proyek_publik") return d.proyek.filter(p => p.publik !== false).map(p => ({ id: p.id, nama: p.nama, deskripsi: p.deskripsi, status: p.status, lokasi: p.lokasi, lat: p.lat, lng: p.lng, sdgs: p.sdgs || [], mulai: p.mulai, tenggat: p.tenggat, warna: p.warna || "", pohon: p.pohon || 0, luas: p.luas ?? null, relawan: d.pendaftaran.filter(x => x.proyek_id === p.id).length }));
           if (nama === "hapus_akun") { d.profil = d.profil.filter(p => p.id !== arg.target); tulis(); return null; }
           if (nama === "daftar_pengurus") return d.profil.filter(p => ["pengurus", "admin"].includes(p.peran)).map(p => ({ id: p.id, nama: p.nama || "@" + p.username, username: p.username, divisi: p.divisi }));

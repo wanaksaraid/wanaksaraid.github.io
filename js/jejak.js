@@ -92,7 +92,7 @@
   const NAMA_KEG = k => T("keg." + k);
   const bukaLaporan = async (id, dari) => {
     asal = dari; const p0 = r.find(x => x.id === id) || {};
-    panel.innerHTML = `<div class="laci" style="--w:${warna(p0)}"><button type="button" class="laci-tutup" data-tutup aria-label="${T("lap.tutup")}">×</button><div class="laci-isi"><p class="samar">${T("lap.memuat")}</p></div></div>`;
+    panel.innerHTML = `<div class="laci" style="--w:${warna(p0)}"><button type="button" class="laci-tutup" data-tutup aria-label="${T("lap.tutup")}">×</button><div class="laci-isi" data-lenis-prevent tabindex="-1"><p class="samar">${T("lap.memuat")}</p></div></div>`;
     panel.showModal(); document.documentElement.classList.add("terkunci"); WA.lenis && WA.lenis.stop();
     if (WA.bisaGerak) Motion.animate(panel.querySelector(".laci"), { x: ["100%", "0%"] }, { duration: 0.45, ease: [0.22, 1, 0.36, 1] });
     let L;

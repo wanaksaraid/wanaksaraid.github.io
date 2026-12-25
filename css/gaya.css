@@ -403,7 +403,8 @@ p{margin:0}
   .menu .masuk{margin:16px 0 0;border-radius:999px;text-align:center;font-size:1.125rem}
   .kepala.terbuka{background:#fff}
   .sub-buka{display:none}
-  .sub-isi{position:static;visibility:visible;opacity:1;transform:none;box-shadow:none;padding:0;min-width:0;background:none;border-radius:0}
+  .sub-isi{position:static;visibility:inherit;opacity:1;transform:none;box-shadow:none;padding:0;min-width:0;background:none;border-radius:0}
+  .sub.terbuka .sub-isi,.sub:focus-within .sub-isi{visibility:inherit}
   .sub-isi a{padding:13px 0!important;border-radius:0!important}.sub-isi a:hover{background:none}
   .sub-isi a[aria-current]{padding:4px 8px!important;margin:8px 0}
   .bahasa{margin:18px 0 0;align-self:flex-start}.bahasa button{min-width:56px;min-height:42px;font-size:.9375rem}
@@ -523,8 +524,8 @@ html.terkunci{overflow:hidden}
 .popup-proyek .tombol.kecil{min-height:38px;padding:6px 14px;font-size:.875rem;margin:4px 0 10px}
 .laci-laporan{margin:0 0 0 auto;padding:0;border:0;width:min(600px,100vw);max-width:none;height:100dvh;max-height:none;background:transparent;overflow:visible}
 .laci-laporan::backdrop{background:rgba(15,61,46,.45);backdrop-filter:blur(2px)}
-.laci{position:relative;height:100%;background:#fff;box-shadow:-20px 0 60px rgba(0,0,0,.18);border-top:6px solid var(--w);display:flex;flex-direction:column}
-.laci-isi{overflow-y:auto;overscroll-behavior:contain;padding:28px clamp(20px,4vw,36px) 48px;flex:1}
+.laci{position:relative;height:100%;min-height:0;overflow:hidden;background:#fff;box-shadow:-20px 0 60px rgba(0,0,0,.18);border-top:6px solid var(--w);display:flex;flex-direction:column}
+.laci-isi{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:28px clamp(20px,4vw,36px) 48px;flex:1 1 auto;min-height:0}.laci-isi:focus{outline:none}
 .laci-tutup{position:absolute;top:12px;right:14px;z-index:2;width:46px;height:46px;border-radius:50%;border:0;background:var(--embun);color:var(--tanah);font-size:1.8rem;line-height:1;cursor:pointer}
 .laci-tutup:hover{background:var(--stabilo)}
 .laci-kepala{padding-right:48px}.laci-kepala h2{font-size:clamp(1.6rem,3.4vw,2.1rem);line-height:1.15;letter-spacing:-.03em;margin:10px 0 6px}
@@ -585,3 +586,22 @@ html.terkunci{overflow:hidden}
 @media (max-width:760px){.pilar{grid-template-columns:minmax(0,1fr)}.pilar-panel{display:none}}
 @media (prefers-reduced-motion:reduce){.pilar-ikon path,.pilar-ikon circle{animation:none;stroke-dashoffset:0}}
 .laci-prosa>*{margin-top:0!important}.laci-prosa p,.laci-prosa ul,.laci-prosa ol{margin-bottom:8px!important}.laci-prosa ul,.laci-prosa ol{padding-left:20px}
+
+/* ---------- Galeri berjalan (beranda) ---------- */
+.galeri-jalan{display:grid;gap:14px;width:100vw;margin-left:calc(50% - 50vw);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.galeri-baris{overflow:hidden;cursor:grab;touch-action:pan-y;user-select:none}
+.galeri-baris.diseret{cursor:grabbing}
+.galeri-trek{display:flex;gap:14px;width:max-content;will-change:transform}
+.galeri-jalan .galeri-item{flex:none;height:clamp(170px,19vw,270px);border-radius:20px}
+.galeri-jalan .galeri-item:nth-child(4n+1){width:clamp(240px,27vw,400px)}
+.galeri-jalan .galeri-item:nth-child(4n+2){width:clamp(170px,18vw,270px)}
+.galeri-jalan .galeri-item:nth-child(4n+3){width:clamp(210px,23vw,340px)}
+.galeri-jalan .galeri-item:nth-child(4n){width:clamp(150px,15vw,230px)}
+.galeri-jalan .galeri-baris:nth-child(2) .galeri-item:nth-child(4n+1){width:clamp(170px,18vw,270px)}
+.galeri-jalan .galeri-baris:nth-child(2) .galeri-item:nth-child(4n+2){width:clamp(240px,27vw,400px)}
+.galeri-jalan .galeri-item img{pointer-events:none;transition:transform .6s cubic-bezier(.22,1,.36,1),filter .4s}
+.galeri-jalan .galeri-item:hover img{transform:scale(1.07)}
+.galeri-baris:hover .galeri-item:not(:hover) img{filter:saturate(.6) brightness(.9)}
+.galeri-grid.penuh .galeri-item{transition:transform .25s ease-out}
+@media (prefers-reduced-motion:reduce){.galeri-baris{overflow-x:auto;cursor:auto}.galeri-jalan{-webkit-mask-image:none;mask-image:none}}
+@media (max-width:700px){.galeri-jalan{gap:8px}.galeri-trek{gap:8px}.galeri-jalan .galeri-item{border-radius:14px}}

@@ -174,6 +174,21 @@ create table if not exists public.pendaftaran (
   unique (proyek_id, pembuat)
 );
 
+-- Seleksi pendaftaran proyek: menunggu, diterima (terdaftar), ditolak
+alter table public.pendaftaran add column if not exists status text not null default 'menunggu';
+alter table public.pendaftaran add column if not exists catatan_admin text not null default '';
+alter table public.pendaftaran add column if not exists diputus timestamptz;
+do $c$ begin
+  if not exists (select 1 from pg_constraint where conname = 'pendaftaran_status_check') then
+    alter table public.pendaftaran add constraint pendaftaran_status_check check (status in ('menunggu','diterima','ditolak'));
+  end if;
+end $c$;
+-- Tautan grup WhatsApp proyek: hanya terlihat admin, pengurus, dan pendaftar yang diterima
+create table if not exists public.proyek_grup (
+  proyek_id uuid primary key references public.proyek (id) on delete cascade,
+  wa text not null default '' check (wa = '' or wa ~* '^https://(chat\.whatsapp\.com|wa\.me|whatsapp\.com)/')
+);
+
 create table if not exists public.surat (
   id uuid primary key default gen_random_uuid(),
   nomor text not null default '',
@@ -629,6 +644,14 @@ create trigger sinkron_tim after insert or update of peran, divisi, nama, foto, 
 update public.profil set peran = peran where peran = 'pengurus'
   and not exists (select 1 from public.tim t where t.profil_id = profil.id);
 
+-- Tautan grup WhatsApp untuk pendaftar yang sudah diterima
+create or replace function public.grup_proyek(pid uuid) returns text
+language sql stable security definer set search_path = '' as $$
+  select g.wa from public.proyek_grup g
+  where g.proyek_id = pid and (coalesce(public.peran_saya(), '') in ('admin', 'pengurus')
+    or exists (select 1 from public.pendaftaran d where d.proyek_id = pid and d.pembuat = auth.uid() and d.status = 'diterima'))
+$$;
+
 -- Laporan proyek untuk situs publik: data awal, kegiatan, penanaman, pemantauan, kondisi tapak, dokumentasi. Tanpa keuangan dan daftar hadir.
 create or replace function public.laporan_proyek(pid uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -803,10 +826,16 @@ create or replace function public.jaga_pendaftaran() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() is not null and coalesce(public.peran_saya(), '') <> 'admin' then
-    if tg_op = 'INSERT' then new.pembuat := auth.uid(); new.dibuat := now();
+    if tg_op = 'INSERT' then new.pembuat := auth.uid(); new.dibuat := now(); new.status := 'menunggu'; new.catatan_admin := ''; new.diputus := null;
     elsif (new.pembuat, new.proyek_id) is distinct from (old.pembuat, old.proyek_id) then
       raise exception 'Pendaftaran tidak bisa dipindahkan.';
+    else
+      -- Hasil seleksi hanya diubah admin
+      new.status := old.status; new.catatan_admin := old.catatan_admin; new.diputus := old.diputus;
     end if;
+  end if;
+  if tg_op = 'UPDATE' and new.status is distinct from old.status then
+    new.diputus := case when new.status = 'menunggu' then null else now() end;
   end if;
   new.nama := coalesce(public.nama_profil(new.pembuat), new.nama);
   return new;
@@ -899,6 +928,10 @@ revoke execute on function public.peran_saya(), public.buat_username(text, text)
   public.jaga_profil(), public.batasi_pesan(), public.email_untuk_masuk(text), public.username_tersedia(text), public.hapus_akun(uuid), public.cek_masuk(text), public.konfirmasi_email(uuid) from public, anon;
 grant execute on function public.hapus_akun(uuid), public.konfirmasi_email(uuid) to authenticated;
 grant execute on function public.cek_masuk(text) to anon, authenticated;
+revoke execute on function public.grup_proyek(uuid) from public, anon;
+grant execute on function public.grup_proyek(uuid) to authenticated;
+revoke all on public.proyek_grup from anon, authenticated;
+grant select, insert, update, delete on public.proyek_grup to authenticated;
 revoke execute on function public.laporan_proyek(uuid) from public;
 grant execute on function public.laporan_proyek(uuid) to anon, authenticated;
 revoke execute on function public.boleh_isi(uuid, text), public.koordinator_proyek(uuid), public.lihat_keuangan(uuid) from public, anon;
@@ -929,6 +962,7 @@ alter table public.mitra enable row level security;
 alter table public.galeri enable row level security;
 alter table public.instagram enable row level security;
 alter table public.rahasia enable row level security;
+alter table public.proyek_grup enable row level security;
 do $r$ declare t text; begin
   foreach t in array array['proyek_tim','lap_kegiatan','lap_tanam','lap_pantau','lap_tapak','lap_dokumen',
     'keu_rab','keu_transaksi','keu_bukti','keu_pencairan','belajar','belajar_selesai'] loop
@@ -1051,6 +1085,11 @@ create policy wa_daftar_ubah on public.pendaftaran for update to authenticated
     or (pembuat = (select auth.uid()) and exists (select 1 from public.proyek p where p.id = proyek_id and p.pendaftaran_buka)));
 create policy wa_daftar_hapus on public.pendaftaran for delete to authenticated
   using ((select public.peran_saya()) = 'admin' or pembuat = (select auth.uid()));
+
+create policy wa_grup_lihat on public.proyek_grup for select to authenticated
+  using ((select public.peran_saya()) in ('admin', 'pengurus'));
+create policy wa_grup_kelola on public.proyek_grup for all to authenticated
+  using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 
 -- COPM Surat: pengurus melihat ajuannya sendiri, admin semuanya
 create policy wa_surat_lihat on public.surat for select to authenticated

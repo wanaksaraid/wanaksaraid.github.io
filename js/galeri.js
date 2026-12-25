@@ -10,15 +10,61 @@
   if (!semua.length) { el.innerHTML = WA.kosong(T("galeri.kosong")); if (!penuh) el.closest("section").querySelector(".taut")?.remove(); return; }
 
   const judul = g => WA.tx(g, "judul");
+  const isiItem = (g, i, salinan) => `<button type="button" class="galeri-item" data-i="${i}"${salinan ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${esc(T("galeri.buka"))}: ${esc(judul(g) || g.kategori || i + 1)}"`}>
+      <img src="${WA.url(g.gambar)}" alt="${salinan ? "" : esc(judul(g))}" loading="lazy" decoding="async" draggable="false">
+      ${judul(g) || g.kategori ? `<span class="galeri-ket">${g.kategori ? `<small>${esc(g.kategori)}</small>` : ""}${judul(g) ? `<b>${esc(judul(g))}</b>` : ""}</span>` : ""}</button>`;
+  // Beranda: dua baris foto yang terus berjalan berlawanan arah. Bisa digeser, melambat saat disorot, dan ikut laju gulir halaman.
+  const jalan = () => {
+    tampil = semua.slice(0, 24);
+    const baris = tampil.length >= 6 ? [tampil.filter((_, i) => i % 2 === 0), tampil.filter((_, i) => i % 2 === 1)] : [tampil];
+    el.classList.add("galeri-jalan"); el.classList.remove("ringkas");
+    el.innerHTML = baris.map(r => {
+      const ulang = Math.max(1, Math.ceil(10 / r.length)), set = Array.from({ length: ulang }, () => r).flat();
+      return `<div class="galeri-baris"><div class="galeri-trek">${[0, 1].map(k => set.map((g, j) => isiItem(g, tampil.indexOf(g), k > 0 || j >= r.length)).join("")).join("")}</div></div>`;
+    }).join("");
+    if (!WA.bisaGerak) return;
+    let dorong = 0;
+    if (WA.lenis) WA.lenis.on("scroll", e => (dorong = Math.max(-40, Math.min(40, e.velocity || 0))));
+    el.querySelectorAll(".galeri-baris").forEach((b, ri) => {
+      const trek = b.querySelector(".galeri-trek"), arah = ri % 2 ? 1 : -1;
+      let x = arah > 0 ? -trek.scrollWidth / 2 : 0, laju = 38, sasaran = 38, seret = null, terlihat = false, akhir = performance.now();
+      const lebar = () => trek.scrollWidth / 2;
+      const langkah = t => {
+        const dt = Math.min(0.05, (t - akhir) / 1000); akhir = t;
+        laju += (sasaran - laju) * 0.06;
+        if (!seret) x += arah * (laju + Math.abs(dorong) * 6) * dt;
+        const w = lebar(); if (w > 0) { while (x <= -w) x += w; while (x > 0) x -= w; }
+        trek.style.transform = `translate3d(${x}px,0,0)`;
+        dorong *= 0.92;
+        if (terlihat) requestAnimationFrame(langkah);
+      };
+      new IntersectionObserver(es => { const v = es[0].isIntersecting; if (v && !terlihat) { terlihat = true; akhir = performance.now(); requestAnimationFrame(langkah); } else if (!v) terlihat = false; }).observe(b);
+      b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") sasaran = 6; });
+      b.addEventListener("pointerleave", () => (sasaran = 38));
+      b.addEventListener("focusin", () => (sasaran = 0)); b.addEventListener("focusout", () => (sasaran = 38));
+      b.addEventListener("pointerdown", e => { seret = { x0: e.clientX, xs: x, pindah: false, id: e.pointerId }; b.classList.add("diseret"); });
+      b.addEventListener("pointermove", e => {
+        if (!seret) return; const dx = e.clientX - seret.x0;
+        if (!seret.pindah && Math.abs(dx) > 6) { seret.pindah = true; try { b.setPointerCapture(seret.id); } catch (er) {} }
+        if (seret.pindah) x = seret.xs + dx;
+      });
+      const lepas = () => { if (seret && seret.pindah) b.dataset.baruSeret = "1"; seret = null; b.classList.remove("diseret"); setTimeout(() => delete b.dataset.baruSeret, 60); };
+      b.addEventListener("pointerup", lepas); b.addEventListener("pointercancel", lepas);
+    });
+  };
   const gambar = () => {
-    tampil = penuh ? semua.filter(g => !pilih || g.kategori === pilih) : semua.slice(0, innerWidth < 700 ? 7 : 9);
-    el.innerHTML = tampil.map((g, i) => `<button type="button" class="galeri-item" data-i="${i}" aria-label="${esc(T("galeri.buka"))}: ${esc(judul(g) || g.kategori || i + 1)}">
-      <img src="${WA.url(g.gambar)}" alt="${esc(judul(g))}" loading="lazy" decoding="async">
-      ${judul(g) || g.kategori ? `<span class="galeri-ket">${g.kategori ? `<small>${esc(g.kategori)}</small>` : ""}${judul(g) ? `<b>${esc(judul(g))}</b>` : ""}</span>` : ""}</button>`).join("");
+    if (!penuh) return jalan();
+    tampil = semua.filter(g => !pilih || g.kategori === pilih);
+    el.innerHTML = tampil.map((g, i) => isiItem(g, i)).join("");
     if (WA.bisaGerak) {
       const { animate, inView } = Motion;
       el.querySelectorAll(".galeri-item").forEach((b, i) => { b.style.opacity = 0; inView(b, () => { animate(b, { opacity: [0, 1], scale: [0.94, 1] }, { duration: 0.6, delay: (i % 6) * 0.05, ease: [0.22, 1, 0.36, 1] }); }, { amount: 0.15 }); });
       window.ScrollTrigger && ScrollTrigger.refresh();
+      // Miring sedikit mengikuti kursor
+      if (matchMedia("(hover: hover)").matches) el.querySelectorAll(".galeri-item").forEach(b => {
+        b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5; b.style.transform = `perspective(800px) rotateX(${(-py * 6).toFixed(2)}deg) rotateY(${(px * 6).toFixed(2)}deg) translateY(-4px)`; });
+        b.addEventListener("pointerleave", () => (b.style.transform = ""));
+      });
     }
   };
   if (penuh && saring) {
@@ -33,7 +79,7 @@
 
   /* ---------- Penampil foto ---------- */
   const d = document.createElement("dialog");
-  d.className = "lightbox";
+  d.className = "lightbox"; d.setAttribute("data-lenis-prevent", "");
   d.innerHTML = `<div class="lb-atas"><span class="lb-hitung" aria-live="polite"></span><button type="button" class="lb-tutup" aria-label="${T("galeri.tutup")}">×</button></div>
     <figure class="lb-foto"><img alt=""><figcaption></figcaption></figure>
     <button type="button" class="lb-geser lb-kiri" aria-label="${T("galeri.sebelum")}"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></button>
@@ -56,7 +102,7 @@
     if (WA.bisaGerak) Motion.animate(d.querySelector(".lb-foto"), { opacity: [0, 1], scale: [0.96, 1] }, { duration: 0.3 });
   };
   d.addEventListener("close", () => { document.documentElement.classList.remove("terkunci"); WA.lenis && WA.lenis.start(); asal && asal.focus(); });
-  el.addEventListener("click", e => { const b = e.target.closest(".galeri-item"); if (b) buka(+b.dataset.i, b); });
+  el.addEventListener("click", e => { const b = e.target.closest(".galeri-item"); if (!b || b.closest("[data-baru-seret]")) return; buka(+b.dataset.i, b); });
   d.querySelector(".lb-tutup").onclick = () => d.close();
   d.querySelector(".lb-kiri").onclick = () => isi(kini - 1, -1);
   d.querySelector(".lb-kanan").onclick = () => isi(kini + 1, 1);

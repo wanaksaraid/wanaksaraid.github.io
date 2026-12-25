@@ -32,7 +32,7 @@
   el.addEventListener("click", e => {
     const b = e.target.closest(".mitra-kartu"); if (!b) return;
     const m = semua.find(x => x.id === b.dataset.id), d = document.createElement("dialog");
-    d.className = "mitra-dialog";
+    d.className = "mitra-dialog"; d.setAttribute("data-lenis-prevent", "");
     d.innerHTML = `<button type="button" class="lb-tutup" aria-label="${T("galeri.tutup")}">×</button><div class="mitra-dialog-logo">${logo(m)}</div>
       ${m.kategori ? `<small>${esc(m.kategori)}</small>` : ""}<h3>${esc(m.nama)}</h3>${desk(m) ? `<p>${esc(desk(m))}</p>` : ""}
       ${WA.url(m.tautan) ? `<a class="tombol" href="${WA.url(m.tautan)}" target="_blank" rel="noopener">${T("mitra.kunjungi")}</a>` : ""}`;

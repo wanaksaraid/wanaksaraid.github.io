@@ -45,7 +45,7 @@
   }
 
   /* ---------- Bantu ---------- */
-  const STATUS = { rencana: "Rencana", berjalan: "Berjalan", tertunda: "Tertunda", selesai: "Selesai", belum: "Belum mulai", dikerjakan: "Dikerjakan", draf: "Draf", diajukan: "Diajukan", terbit: "Terbit", menunggu: "Menunggu", anggota: "Anggota", pengurus: "Pengurus", admin: "Admin", nonaktif: "Nonaktif", tinggi: "Tinggi", sedang: "Sedang", rendah: "Rendah", diproses: "Diproses", ditolak: "Ditolak", rapat: "Rapat", kegiatan: "Kegiatan", proyek: "Proyek" };
+  const STATUS = { rencana: "Rencana", berjalan: "Berjalan", tertunda: "Tertunda", selesai: "Selesai", belum: "Belum mulai", dikerjakan: "Dikerjakan", draf: "Draf", diajukan: "Diajukan", terbit: "Terbit", menunggu: "Menunggu", anggota: "Anggota", pengurus: "Pengurus", admin: "Admin", nonaktif: "Nonaktif", tinggi: "Tinggi", sedang: "Sedang", rendah: "Rendah", diproses: "Diproses", ditolak: "Ditolak", diterima: "Terdaftar", rapat: "Rapat", kegiatan: "Kegiatan", proyek: "Proyek" };
   const lencana = s => `<span class="status ${esc(s)}">${STATUS[s] || esc(s)}</span>`;
   const hariIni = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const telat = (t, s) => t && s !== "selesai" && t < hariIni();
@@ -414,6 +414,35 @@
     };
   }
   const JENIS_TANYA = [["teks", "Jawaban singkat"], ["paragraf", "Paragraf"], ["pilihan", "Pilihan ganda"], ["email", "Email"], ["telepon", "Nomor telepon"], ["tautan", "Tautan"], ["angka", "Angka"]];
+  // Tombol gabung grup WhatsApp untuk pendaftar yang diterima
+  const isiGrup = () => isi.querySelectorAll("[data-grup]").forEach(async el => {
+    let wa = null; try { wa = await data.rpc("grup_proyek", { pid: el.dataset.grup }); } catch (e) {}
+    el.innerHTML = wa && /^https:\/\//.test(wa) ? `<a class="tombol tombol-wa" href="${esc(wa)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.6.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>Gabung grup WhatsApp</a>` : '<p class="samar kecil-teks">Link grup WhatsApp belum disiapkan admin. Cek lagi nanti.</p>';
+  });
+  // Seleksi pendaftar proyek oleh admin: Terdaftar atau Ditolak
+  async function putuskan(x, status) {
+    let catatan = "";
+    if (status === "ditolak") {
+      const d = document.createElement("dialog");
+      d.innerHTML = `<form method="dialog" class="borang"><h2>Tolak pendaftaran?</h2><p class="samar">${esc(x.nama)} akan melihat bahwa ia belum terpilih dan diajak ikut proyek lain.</p><label class="isian">Pesan untuk pendaftar (opsional)<textarea name="c" rows="3" placeholder="Misalnya kuota peserta sudah penuh"></textarea></label><div class="kaki-dialog"><button class="tombol polos" value="batal">Batal</button><button class="tombol bahaya" value="ok">Tolak</button></div></form>`;
+      document.body.append(d); d.showModal();
+      const ok = await new Promise(r => (d.onclose = () => r(d.returnValue === "ok")));
+      catatan = d.querySelector("[name=c]").value.trim(); d.remove();
+      if (!ok) return false;
+    }
+    const h = await coba(() => data.simpan("pendaftaran", { id: x.id, status, catatan_admin: catatan }));
+    if (h) sapa(status === "diterima" ? `${x.nama} terdaftar. Ia sekarang bisa melihat link grup WhatsApp.` : status === "ditolak" ? `Pendaftaran ${x.nama} ditolak.` : "Dikembalikan ke menunggu.");
+    return !!h;
+  }
+  const keteranganDaftar = x => x.status === "diterima" ? "Selamat, kamu terdaftar di proyek ini."
+    : x.status === "ditolak" ? "Maaf, kamu belum terpilih di proyek ini. Kamu tetap bisa mendaftar di proyek lain yang sedang membuka pendaftaran."
+    : "Pendaftaranmu sedang diseleksi admin. Hasilnya akan muncul di sini.";
+  const tombolSeleksi = x => `<span class="aksi-baris">${x.status !== "diterima" ? `<button class="tombol kecil" data-terima="${x.id}">Terima</button>` : ""}${x.status !== "ditolak" ? `<button class="tombol polos kecil" data-tolak="${x.id}">Tolak</button>` : ""}${x.status !== "menunggu" ? `<button class="tombol polos kecil" data-tunda="${x.id}">Kembalikan</button>` : ""}</span>`;
+  const pasangSeleksi = r => {
+    isi.querySelectorAll("[data-terima]").forEach(b => (b.onclick = async () => (await putuskan(r.find(x => x.id === b.dataset.terima), "diterima")) && buka()));
+    isi.querySelectorAll("[data-tolak]").forEach(b => (b.onclick = async () => (await putuskan(r.find(x => x.id === b.dataset.tolak), "ditolak")) && buka()));
+    isi.querySelectorAll("[data-tunda]").forEach(b => (b.onclick = async () => (await putuskan(r.find(x => x.id === b.dataset.tunda), "menunggu")) && buka()));
+  };
   function isianDaftar(f, i, lama) {
     const v = lama ? (lama.jawaban || {})[f.label] ?? "" : "", a = `name="f${i}"${f.wajib ? " required" : ""}`;
     const tipe = { email: "email", telepon: "tel", tautan: "url", angka: "number" }[f.jenis] || "text";
@@ -422,7 +451,9 @@
       : `<input type="${tipe}" ${a} value="${esc(v)}">`;
     return `<label>${esc(f.label)}${f.wajib ? "" : " <small>(boleh dikosongkan)</small>"}${kontrol}</label>`;
   }
-  function aturPendaftaran(p) {
+  const POLA_WA = /^https:\/\/(chat\.whatsapp\.com|wa\.me|whatsapp\.com)\//i;
+  async function aturPendaftaran(p) {
+    const grup = await data.satu("proyek_grup", { proyek_id: p.id }).catch(() => null);
     const d = document.createElement("dialog"); d.className = "lebar";
     let daftar = JSON.parse(JSON.stringify(p.formulir || []));
     const baris = (f, i) => `<div class="pertanyaan" data-i="${i}"><input aria-label="Pertanyaan ${i + 1}" placeholder="Tulis pertanyaan" value="${esc(f.label || "")}" data-k="label">
@@ -433,6 +464,7 @@
     const ambil = () => d.querySelectorAll(".pertanyaan").forEach(r => { const f = daftar[r.dataset.i]; f.label = r.querySelector("[data-k=label]").value.trim(); f.jenis = r.querySelector("[data-k=jenis]").value; f.wajib = r.querySelector("[data-k=wajib]").checked; f.opsi = r.querySelector("[data-k=opsi]").value.split(",").map(x => x.trim()).filter(Boolean); });
     d.innerHTML = `<form><h2>Formulir pendaftaran</h2><p class="samar">${esc(p.nama)}</p>
       <label class="saklar"><input type="checkbox" name="buka"${p.pendaftaran_buka ? " checked" : ""}> Pendaftaran dibuka untuk anggota dan pengurus</label>
+      <label class="isian" style="margin-top:14px">Link grup WhatsApp proyek<input name="wa" type="url" placeholder="https://chat.whatsapp.com/..." value="${esc(grup?.wa || "")}"><small>Hanya terlihat oleh pendaftar yang kamu terima. Buat di WhatsApp: grup > Undang lewat tautan > Salin tautan.</small></label>
       <h3>Pertanyaan</h3><div class="daftar-tanya"></div><button type="button" class="tombol polos kecil" id="tambah-tanya">Tambah pertanyaan</button>
       <div class="kaki-dialog"><button type="button" class="tombol polos" data-batal>Batal</button><button class="tombol">Simpan formulir</button></div></form>`;
     document.body.append(d); gambar(); d.showModal(); d.onclose = () => d.remove();
@@ -446,7 +478,11 @@
       if (new Set(daftar.map(f => f.label.toLowerCase())).size !== daftar.length) return sapa("Ada dua pertanyaan yang sama persis.", true);
       if (daftar.some(f => f.jenis === "pilihan" && !f.opsi.length)) return sapa("Pertanyaan pilihan ganda perlu daftar pilihan.", true);
       const formulir = daftar.map(f => ({ label: f.label, jenis: f.jenis, wajib: f.wajib, ...(f.jenis === "pilihan" ? { opsi: f.opsi } : {}) }));
-      if (await coba(() => data.simpan("proyek", { id: p.id, pendaftaran_buka: e.target.buka.checked, formulir }))) { d.close(); sapa("Formulir disimpan"); buka(); }
+      const wa = e.target.wa.value.trim();
+      if (wa && !POLA_WA.test(wa)) return sapa("Link grup harus diawali https://chat.whatsapp.com/", true);
+      if (!(await coba(() => data.simpan("proyek", { id: p.id, pendaftaran_buka: e.target.buka.checked, formulir })))) return;
+      if ((wa || grup) && wa !== (grup?.wa || "") && !(await coba(() => (grup ? data.ubahSaring("proyek_grup", { proyek_id: p.id }, { wa }) : data.simpan("proyek_grup", { proyek_id: p.id, wa }))))) return;
+      d.close(); sapa("Formulir disimpan"); buka();
     };
   }
   function unduhCsv(nama, baris) {
@@ -556,7 +592,7 @@
   });
   const pilihUrut = (nilai, label) => `<label class="urut">Urutkan<select data-urut aria-label="Urutkan ${label}">${[["masuk-turun", "Diajukan terbaru"], ["masuk-naik", "Diajukan terlama"], ["tenggat-naik", `${label} terdekat`], ["tenggat-turun", `${label} terjauh`]].map(([k, n]) => `<option value="${k}"${k === nilai ? " selected" : ""}>${n}</option>`).join("")}</select></label>`;
   /* ---------- Kerangka ---------- */
-  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ["belajar", "Learning Hub"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
+  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ["pendaftaran", admin ? "Seleksi pendaftar" : "Pendaftaran Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ["belajar", "Learning Hub"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
     <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <button class="akunku" id="akunku" aria-label="Buka profil akunku"></button></aside>
@@ -573,8 +609,8 @@
     if (!pengurus) return;
     try {
       const tg = (await tugasTerlihat()).filter(x => x.petugas_id === saya.id && x.status === "belum").length;
-      const [p, a, w, su, de] = admin ? await Promise.all([data.daftar("pesan", { saring: { dibaca: false } }), data.daftar("profil", { saring: { peran: "menunggu" } }), data.daftar("tulisan", { saring: { status: "diajukan" } }), data.daftar("surat", { saring: { status: "diajukan" } }), data.daftar("desain", { saring: { status: "To Do" } })]) : [[], [], [], [], []];
-      [["tugas", tg], ...(admin ? [["pesan", p.length], ["anggota", a.length], ["artikel", w.filter(x => x.jenis === "artikel").length], ["kajian", w.filter(x => x.jenis === "kajian").length], ["surat", su.length], ["desain", de.length]] : [])].forEach(([k, n]) => { const m = sisi.querySelector(`[data-k=${k}]`); m.querySelector(".jumlah")?.remove(); if (n) m.insertAdjacentHTML("beforeend", `<span class="jumlah">${n}</span>`); });
+      const [p, a, w, su, de, pd] = admin ? await Promise.all([data.daftar("pesan", { saring: { dibaca: false } }), data.daftar("profil", { saring: { peran: "menunggu" } }), data.daftar("tulisan", { saring: { status: "diajukan" } }), data.daftar("surat", { saring: { status: "diajukan" } }), data.daftar("desain", { saring: { status: "To Do" } }), data.daftar("pendaftaran", { saring: { status: "menunggu" } })]) : [[], [], [], [], [], []];
+      [["tugas", tg], ...(admin ? [["pesan", p.length], ["anggota", a.length], ["artikel", w.filter(x => x.jenis === "artikel").length], ["kajian", w.filter(x => x.jenis === "kajian").length], ["surat", su.length], ["desain", de.length], ["pendaftaran", pd.length]] : [])].forEach(([k, n]) => { const m = sisi.querySelector(`[data-k=${k}]`); m.querySelector(".jumlah")?.remove(); if (n) m.insertAdjacentHTML("beforeend", `<span class="jumlah">${n}</span>`); });
     } catch (e) {}
   };
   const atas = (j, p, kanan = "") => `<header class="atas"><div><h1>${j}</h1>${p ? `<p>${p}</p>` : ""}</div><div class="aksi">${kanan}</div></header>`;
@@ -649,10 +685,11 @@
       const peta = p.lat != null ? `<section class="panel"><h2>Titik lokasi</h2><div class="peta" id="peta-satu"></div></section>` : "";
       let daftar = "";
       if (admin) daftar = `<section class="panel"><div class="atas-panel"><h2>Pendaftaran ${p.pendaftaran_buka ? '<span class="status terbuka">Dibuka</span>' : '<span class="status">Ditutup</span>'}</h2><div class="aksi"><button class="tombol polos kecil" id="atur-daftar">Atur formulir</button>${semuaDaftar.length ? '<button class="tombol polos kecil" id="unduh">Unduh CSV</button>' : ""}</div></div>
-          <p class="samar">${semuaDaftar.length} pendaftar. Nama dan email pendaftar tercatat otomatis${form.length ? `, ditambah ${form.length} pertanyaan` : ""}.</p>
-          ${semuaDaftar.length ? `<div class="gulir"><table class="tabel"><thead><tr><th>Nama</th>${form.map(f => `<th>${esc(f.label)}</th>`).join("")}<th>Daftar</th><th></th></tr></thead><tbody>${semuaDaftar.map(x => `<tr><td><b>${esc(x.nama)}</b><small>${esc((profil.find(y => y.id === x.pembuat) || {}).email || "")}</small></td>${form.map(f => `<td>${esc((x.jawaban || {})[f.label] ?? "")}</td>`).join("")}<td>${tgl(x.dibuat, 1)}</td><td><button class="tombol bahaya kecil" data-buang data-id="${x.id}">Hapus</button></td></tr>`).join("")}</tbody></table></div>` : ""}</section>`;
-      else if (p.pendaftaran_buka || milikku) daftar = `<section class="panel" id="panel-daftar"><h2>Pendaftaran ${p.pendaftaran_buka ? '<span class="status terbuka">Dibuka</span>' : '<span class="status">Ditutup</span>'}</h2>${milikku ? `<p class="kabar">Kamu sudah terdaftar sejak ${tgl(milikku.dibuat)}.</p>` : `<p>Isi formulir di bawah untuk ikut proyek ini. Nama dan emailmu tercatat otomatis.</p>`}
-          ${p.pendaftaran_buka ? `<form class="borang" id="form-daftar" style="margin-top:16px"${milikku ? " hidden" : ""}>${form.map((f, i) => isianDaftar(f, i, milikku)).join("")}<button class="tombol">${milikku ? "Simpan jawaban" : "Daftar"}</button></form>${milikku ? '<div class="aksi" style="margin-top:12px"><button class="tombol polos kecil" id="ubah-daftar">Ubah jawaban</button><button class="tombol bahaya kecil" id="batal-daftar">Batalkan pendaftaran</button></div>' : ""}` : ""}</section>`;
+          <p class="samar">${semuaDaftar.length} pendaftar: ${semuaDaftar.filter(x => x.status === "menunggu").length} menunggu, ${semuaDaftar.filter(x => x.status === "diterima").length} terdaftar, ${semuaDaftar.filter(x => x.status === "ditolak").length} ditolak. Pendaftar yang diterima bisa melihat link grup WhatsApp.</p>
+          ${semuaDaftar.length ? `<div class="gulir"><table class="tabel"><thead><tr><th>Nama</th>${form.map(f => `<th>${esc(f.label)}</th>`).join("")}<th>Daftar</th><th>Status</th><th></th></tr></thead><tbody>${semuaDaftar.map(x => `<tr><td><b>${esc(x.nama)}</b><small>${esc((profil.find(y => y.id === x.pembuat) || {}).email || "")}</small></td>${form.map(f => `<td>${esc((x.jawaban || {})[f.label] ?? "")}</td>`).join("")}<td>${tgl(x.dibuat, 1)}</td><td>${lencana(x.status || "menunggu")}</td><td>${tombolSeleksi(x)}<button class="tombol bahaya kecil" data-buang data-id="${x.id}" style="margin-top:6px">Hapus</button></td></tr>`).join("")}</tbody></table></div>` : ""}</section>`;
+      else if (p.pendaftaran_buka || milikku) daftar = `<section class="panel" id="panel-daftar"><h2>Pendaftaran ${p.pendaftaran_buka ? '<span class="status terbuka">Dibuka</span>' : '<span class="status">Ditutup</span>'}</h2>
+          ${milikku ? `<p class="kabar daftar-${milikku.status}">${lencana(milikku.status)} ${keteranganDaftar(milikku)}</p>` : "<p>Proyek ini sedang menerima peserta. Pendaftar akan diseleksi admin.</p>"}
+          <p style="margin-top:12px"><a class="tombol kecil" href="#pendaftaran/${p.id}">${milikku ? "Lihat di Pendaftaran Proyek" : "Daftar lewat menu Pendaftaran Proyek"}</a></p></section>`;
       const kolom = s => t.filter(x => x.status === s);
       const tugasHtml = pengurus ? `<div class="atas-panel" style="margin:8px 0 14px"><h2 class="sub" style="margin:0">Tugas</h2><button class="tombol kecil" id="tugas-baru">Tambah tugas</button></div>
         <p class="samar" style="margin-bottom:14px">${admin ? "Semua tugas di proyek ini." : "Hanya tugas yang kamu berikan atau yang diberikan kepadamu."}</p>
@@ -666,7 +703,7 @@
         pasangKepala();
         klik("#atur-daftar", () => aturPendaftaran(p));
         klik("#unduh", () => unduhCsv(`pendaftar-${WA.slug(p.nama)}.csv`, [["Nama", "Email", ...form.map(f => f.label), "Tanggal daftar"], ...semuaDaftar.map(x => [x.nama, (profil.find(y => y.id === x.pembuat) || {}).email || "", ...form.map(f => (x.jawaban || {})[f.label] ?? ""), x.dibuat])]));
-        if (admin) buang("pendaftaran", semuaDaftar, "nama");
+        if (admin) { buang("pendaftaran", semuaDaftar, "nama"); pasangSeleksi(semuaDaftar); }
         const fd = isi.querySelector("#form-daftar");
         if (fd) fd.onsubmit = async e => {
           e.preventDefault(); const jawaban = {}; form.forEach((f, i) => (jawaban[f.label] = (fd.elements["f" + i]?.value || "").trim()));
@@ -811,6 +848,58 @@
         klik("#baru", () => borang("tim", { urutan: r.length + 1, tampil: true }, "Tambah orang", buka)); klik("[data-ubah]", i => borang("tim", r.find(x => x.id === i), "Ubah data", buka)); buang("tim", r, "nama");
         klik("[data-tampil]", async (i, b) => { if ((await coba(() => data.simpan("tim", { id: i, tampil: b.dataset.tampil === "ya" }))) !== false) { sapa(b.dataset.tampil === "ya" ? "Ditampilkan di situs" : "Disembunyikan dari situs"); buka(); } });
       }];
+    },
+    async pendaftaran(id) {
+      const [ps, r] = await Promise.all([data.daftar("proyek"), admin ? data.daftar("pendaftaran", { urut: "dibuat" }) : data.daftar("pendaftaran", { saring: { pembuat: saya.id } })]);
+      const namaP = pid => (ps.find(x => x.id === pid) || {}).nama || "Proyek terhapus";
+      /* ----- Admin: seleksi semua pendaftar ----- */
+      if (admin) {
+        const profil = await data.daftar("profil"), email = pid => (profil.find(y => y.id === pid) || {}).email || "";
+        r.sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat)));
+        const n = st => r.filter(x => (x.status || "menunggu") === st).length;
+        return [atas("Seleksi pendaftar", "Terima atau tolak pendaftar proyek. Yang diterima bisa melihat link grup WhatsApp proyek; yang ditolak diberi tahu bahwa mereka bisa ikut proyek lain.") +
+          `<div class="saring-belajar" role="group" aria-label="Status">${[["menunggu", "Menunggu"], ["diterima", "Terdaftar"], ["ditolak", "Ditolak"], ["", "Semua"]].map(([k, l], i) => `<button aria-pressed="${i === 0}" data-st="${k}">${l} <small>${k ? n(k) : r.length}</small></button>`).join("")}
+          <select id="saring-proyek" aria-label="Proyek" style="margin-left:auto"><option value="">Semua proyek</option>${ps.filter(p => r.some(x => x.proyek_id === p.id)).map(p => `<option value="${p.id}">${esc(p.nama)}</option>`).join("")}</select></div>
+          <div class="panel">${r.length ? `<div class="gulir"><table class="tabel" id="tabel-seleksi"><thead><tr><th>Pendaftar</th><th>Proyek</th><th>Jawaban</th><th>Daftar</th><th>Status</th><th></th></tr></thead><tbody>${r.map(x => { const j = Object.entries(x.jawaban || {}); return `<tr data-st="${x.status || "menunggu"}" data-p="${x.proyek_id}"><td><b>${esc(x.nama)}</b><small>${esc(email(x.pembuat))}</small></td><td><a href="#proyek/${x.proyek_id}">${esc(namaP(x.proyek_id))}</a></td><td>${j.length ? `<details><summary>${j.length} jawaban</summary><dl class="jawaban">${j.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v) || "–"}</dd>`).join("")}</dl></details>` : '<span class="samar">–</span>'}</td><td>${tgl(x.dibuat, 1)}</td><td>${lencana(x.status || "menunggu")}${x.catatan_admin ? `<small>${esc(x.catatan_admin)}</small>` : ""}</td><td>${tombolSeleksi(x)}</td></tr>`; }).join("")}</tbody></table></div><p class="samar" id="seleksi-kosong" hidden>Tidak ada pendaftar dengan status ini.</p>` : "Belum ada pendaftar. Buka pendaftaran lewat halaman proyek > Atur formulir."}</div>`,
+        () => {
+          pasangSeleksi(r);
+          let st = "menunggu", pj = "";
+          const saring = () => { let k = 0; isi.querySelectorAll("#tabel-seleksi tbody tr").forEach(t => { t.hidden = (st && t.dataset.st !== st) || (pj && t.dataset.p !== pj); if (!t.hidden) k++; }); const e = isi.querySelector("#seleksi-kosong"); if (e) e.hidden = k > 0; };
+          isi.querySelectorAll("[data-st]").forEach(b => b.tagName === "BUTTON" && (b.onclick = () => { st = b.dataset.st; isi.querySelectorAll("button[data-st]").forEach(x => x.setAttribute("aria-pressed", x === b)); saring(); }));
+          const sp = isi.querySelector("#saring-proyek"); if (sp) sp.onchange = () => { pj = sp.value; saring(); };
+          saring();
+        }];
+      }
+      /* ----- Anggota dan pengurus ----- */
+      const milik = pid => r.find(x => x.proyek_id === pid), buka_ = ps.filter(p => p.pendaftaran_buka);
+      const p = id && ps.find(x => x.id === id);
+      if (id && p) {
+        const m = milik(p.id), form = p.formulir || [], bisaIsi = p.pendaftaran_buka && (!m || m.status === "menunggu");
+        return [`<p style="margin-bottom:10px"><a href="#pendaftaran">Pendaftaran Proyek</a></p>` + atas("Daftar: " + esc(p.nama), esc(p.deskripsi)) +
+          `<div class="dua"><section class="panel">${m ? `<p class="kabar daftar-${m.status}">${lencana(m.status)} ${keteranganDaftar(m)}</p>${m.catatan_admin ? `<p class="samar">Pesan admin: ${esc(m.catatan_admin)}</p>` : ""}` : ""}
+            ${bisaIsi ? `<form class="borang" id="form-daftar"${m ? " hidden" : ""}><p>${m ? "Ubah jawabanmu selama masih diseleksi." : "Isi formulir ini. Nama dan emailmu tercatat otomatis. Setelah dikirim, admin akan menyeleksi pendaftar."}</p>${form.map((f, i) => isianDaftar(f, i, m)).join("")}<button class="tombol">${m ? "Simpan jawaban" : "Kirim pendaftaran"}</button></form>
+              ${m ? '<div class="aksi" style="margin-top:12px"><button class="tombol polos kecil" id="ubah-daftar">Ubah jawaban</button><button class="tombol bahaya kecil" id="batal-daftar">Batalkan pendaftaran</button></div>' : ""}` : !m ? "<p>Pendaftaran proyek ini sudah ditutup.</p>" : ""}
+            ${m && m.status === "diterima" ? '<div class="grup-wa" data-grup="' + p.id + '"></div>' : ""}
+            ${m && m.status === "ditolak" && buka_.some(x => !milik(x.id)) ? '<p style="margin-top:14px"><a class="tombol polos kecil" href="#pendaftaran">Lihat proyek lain yang membuka pendaftaran</a></p>' : ""}</section>
+          <section class="panel"><h2>Tentang proyek</h2><dl class="detail"><div><dt>Lokasi</dt><dd>${esc(p.lokasi || "–")}</dd></div><div><dt>Waktu</dt><dd>${p.mulai ? tgl(p.mulai, 1) : "–"}${p.tenggat ? " sampai " + tgl(p.tenggat, 1) : ""}</dd></div><div><dt>Poin SDGs</dt><dd>${chipSdg(p.sdgs) || "–"}</dd></div></dl><p style="margin-top:14px"><a href="#proyek/${p.id}">Buka halaman proyek</a></p></section></div>`,
+        () => {
+          isiGrup();
+          const fd = isi.querySelector("#form-daftar");
+          if (fd) fd.onsubmit = async e => {
+            e.preventDefault(); const jawaban = {}; form.forEach((f, i) => (jawaban[f.label] = (fd.elements["f" + i]?.value || "").trim()));
+            const b = fd.querySelector("button"); b.disabled = true;
+            const h = await coba(() => data.simpan("pendaftaran", m ? { id: m.id, jawaban } : { proyek_id: p.id, jawaban })); b.disabled = false;
+            if (h) { sapa(m ? "Jawaban disimpan" : "Pendaftaran terkirim. Tunggu hasil seleksi dari admin."); buka(); }
+          };
+          klik("#ubah-daftar", () => { fd.hidden = false; fd.querySelector("input,textarea,select")?.focus(); });
+          klik("#batal-daftar", async () => { if (await tanya("Batalkan pendaftaran?", "Jawabanmu akan dihapus dari daftar pendaftar proyek ini.", "Batalkan pendaftaran")) if ((await coba(() => data.hapus("pendaftaran", m.id))) !== false) { sapa("Pendaftaran dibatalkan"); location.hash = "pendaftaran"; } });
+        }];
+      }
+      const kartu = x => { const m = milik(x.id); return `<article class="panel kartu-daftar"><div>${m ? lencana(m.status) : '<span class="status terbuka">Dibuka</span>'}</div><h2>${esc(x.nama)}</h2><p class="samar">${esc([x.lokasi, x.mulai ? tgl(x.mulai, 1) + (x.tenggat ? " sampai " + tgl(x.tenggat, 1) : "") : ""].filter(Boolean).join(" · "))}</p>${x.deskripsi ? `<p>${esc(x.deskripsi)}</p>` : ""}${chipSdg(x.sdgs)}<p style="margin-top:auto;padding-top:12px"><a class="tombol${m ? " polos" : ""} kecil" href="#pendaftaran/${x.id}">${m ? "Lihat pendaftaranku" : "Daftar"}</a></p></article>`; };
+      return [atas("Pendaftaran Proyek", "Daftar ke proyek yang sedang membuka pendaftaran. Admin akan menyeleksi; kalau diterima, kamu mendapat link grup WhatsApp proyek.") +
+        (r.length ? `<section class="panel" style="margin-bottom:24px"><h2>Pendaftaranku</h2>${r.slice().sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat))).map(x => `<div class="baris-daftar"><div><b><a href="#pendaftaran/${x.proyek_id}">${esc(namaP(x.proyek_id))}</a></b><small>Daftar ${tgl(x.dibuat, 1)}</small><p class="kabar daftar-${x.status}">${lencana(x.status)} ${keteranganDaftar(x)}</p>${x.catatan_admin ? `<small>Pesan admin: ${esc(x.catatan_admin)}</small>` : ""}</div>${x.status === "diterima" ? `<div class="grup-wa" data-grup="${x.proyek_id}"></div>` : ""}</div>`).join("")}</section>` : "") +
+        `<h2 class="sub">Proyek yang membuka pendaftaran</h2>${buka_.length ? `<div class="proyek-grid">${buka_.map(kartu).join("")}</div>` : '<div class="panel">Belum ada proyek yang membuka pendaftaran. Cek lagi nanti.</div>'}`,
+      () => isiGrup()];
     },
     async belajar(id) {
       const [r0, selesai] = await Promise.all([data.daftar("belajar", { urut: "urutan" }), data.daftar("belajar_selesai", { saring: { profil_id: saya.id } })]);

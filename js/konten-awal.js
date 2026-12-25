@@ -238,7 +238,11 @@ window.WA_CONTOH = {
   catatan: [
     { id: "n1", proyek_id: "p1", penulis: "Pengurus contoh", isi: "Survei selesai. Zona depan cocok untuk api-api, zona belakang untuk bakau.", dibuat: "2026-12-18T09:20:00Z" }
   ],
-  pendaftaran: [],
+  pendaftaran: [
+    { id: "d1", proyek_id: "p1", pembuat: "u-anggota", nama: "Anggota Contoh", jawaban: { "Nomor WhatsApp": "085711112222", "Asal kampus atau instansi": "Komunitas Pecinta Alam Sukabumi", "Ikut di hari apa?": "Sabtu", "Motivasi ikut": "Ingin belajar menanam mangrove." }, status: "menunggu", catatan_admin: "", dibuat: "2026-12-21T08:00:00Z" },
+    { id: "d2", proyek_id: "p1", pembuat: "u-pengurus", nama: "Pengurus Contoh", jawaban: { "Nomor WhatsApp": "081298765432", "Asal kampus atau instansi": "IPB", "Ikut di hari apa?": "Keduanya", "Motivasi ikut": "Koordinasi lapangan." }, status: "diterima", catatan_admin: "", dibuat: "2026-12-20T08:00:00Z", diputus: "2026-12-21T09:00:00Z" }
+  ],
+  proyek_grup: [{ id: "pg1", proyek_id: "p1", wa: "https://chat.whatsapp.com/ContohGrupWanaAksara" }],
   proyek_tim: [
     { id: "pt1", proyek_id: "p1", profil_id: "u-pengurus", tugas: ["kegiatan", "tanam", "pantau", "dokumentasi"] },
     { id: "pt2", proyek_id: "p1", profil_id: "u-admin", tugas: ["koordinator"] }

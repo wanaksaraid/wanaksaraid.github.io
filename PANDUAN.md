@@ -103,6 +103,8 @@ Kalau email tidak sampai, buka Edge Functions > kirim-verifikasi > **Logs** untu
 
 **Laporan publik.** Di halaman depan, klik **Lihat laporan** pada daftar proyek atau titik peta. Panel dari kanan menampilkan data awal, penanaman, persen hidup, kondisi tapak, linimasa kegiatan, dan dokumentasi. Keuangan, daftar hadir, dan nomor HP tidak pernah ikut tampil.
 
+**Pendaftaran proyek.** Anggota dan pengurus mendaftar lewat menu **Pendaftaran Proyek**. Pendaftar tidak langsung ikut: admin menyeleksi di menu **Seleksi pendaftar** (atau di halaman proyek) dengan tombol Terima atau Tolak. Yang diterima melihat tombol **Gabung grup WhatsApp**; yang ditolak diberi tahu bahwa mereka bisa ikut proyek lain, beserta pesan admin bila diisi. Link grup diisi di halaman proyek > Atur formulir, dan hanya terlihat oleh pendaftar yang diterima, pengurus, dan admin.
+
 **Learning Hub.** Admin menambah materi di dashboard > Learning Hub: bacaan (narasi), video YouTube, atau PDF. Anggota dan pengurus bisa membacanya dan menandai materi yang sudah dipelajari. Materi berstatus draf hanya terlihat admin.
 
 **Tim otomatis.** Saat admin menyetujui seseorang sebagai pengurus, namanya otomatis masuk menu Tim dalam keadaan tersembunyi. Cek datanya, lalu klik **Tampilkan** supaya muncul di halaman Tentang Kami. Nama, foto, jabatan, dan LinkedIn ikut berubah kalau pengurus mengubah profilnya.
