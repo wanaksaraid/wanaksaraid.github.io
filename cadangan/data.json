@@ -149,22 +149,11 @@
    "id": "ad58d925-0f69-4229-b208-16897c0d15fb",
    "nama": "Hisyam Tsany Ananto",
    "jabatan": "General Coordinator",
-   "foto": "https://dbcddibnmvccljziaitr.supabase.co/storage/v1/object/public/media/2026/1797846144309-dsc07010.webp",
+   "foto": "https://dbcddibnmvccljziaitr.supabase.co/storage/v1/object/public/media/2026/1798207727214-berkas.webp",
    "linkedin": "https://www.linkedin.com/in/hisyamananto/",
    "urutan": 1,
    "dibuat": "2026-12-21T09:42:33.833031+00:00",
    "profil_id": null,
-   "tampil": true
-  },
-  {
-   "id": "963e676d-1740-4407-b408-0aae9a8cf996",
-   "nama": "Muhamad Fikri",
-   "jabatan": "Administrative & Digital Operations",
-   "foto": "https://dbcddibnmvccljziaitr.supabase.co/storage/v1/object/public/foto/daftar/66cd322d-a13e-4ebc-bf12-6197f4a90078.webp",
-   "linkedin": "https://www.linkedin.com/in/mhmdfkri",
-   "urutan": 2,
-   "dibuat": "2026-12-21T09:44:25.036957+00:00",
-   "profil_id": "ff8ef4df-a8fe-43ee-aa4c-de3729da3d57",
    "tampil": true
   },
   {
@@ -176,6 +165,17 @@
    "urutan": 3,
    "dibuat": "2026-12-21T09:47:34.912585+00:00",
    "profil_id": null,
+   "tampil": true
+  },
+  {
+   "id": "07913c88-8ef8-49cc-ab79-de4be3b24fd0",
+   "nama": "Zahir Ahmad",
+   "jabatan": "Forestry & Conservation Hub",
+   "foto": "https://dbcddibnmvccljziaitr.supabase.co/storage/v1/object/public/foto/daftar/6c989893-3325-44ed-9352-1811f093d1f7.jpg",
+   "linkedin": "https://www.linkedin.com/in/zahirahmad",
+   "urutan": 4,
+   "dibuat": "2026-12-25T14:05:58.706759+00:00",
+   "profil_id": "b898847a-61d9-4526-81d2-57718e7739d6",
    "tampil": true
   }
  ]
