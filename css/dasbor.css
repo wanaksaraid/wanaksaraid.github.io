@@ -320,3 +320,10 @@ dialog.rayakan .kaki-dialog{justify-content:center}
 .lencana-blok{margin-bottom:20px}
 .kartu-lencana.dikejar{background:#fff;border-style:dashed;border-color:#CFC3BB}
 .label-dikejar{font-size:.75rem;font-weight:600;color:var(--redup);background:#F3EEEA;padding:2px 9px;border-radius:99px}
+/* Sampul PDF di kartu Learning Hub */
+.sampul-materi.ada-sampul-pdf{background:#2A1A13}
+.sampul-materi.ada-sampul-pdf::before{content:"";position:absolute;inset:-20px;background:var(--sampul) center/cover;filter:blur(18px) brightness(.7);transform:scale(1.1)}
+.sampul-materi img.sampul-pdf{position:absolute;top:7%;left:50%;transform:translateX(-50%);width:auto;height:93%;max-width:none;object-fit:contain;border-radius:3px;box-shadow:0 10px 24px rgba(0,0,0,.35);background:#fff}
+.label-materi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sasaran-materi{font-size:.75rem;font-weight:600;color:var(--rimba);background:var(--embun);padding:2px 9px;border-radius:99px}
+.jenis-materi,.cek-materi{z-index:1}

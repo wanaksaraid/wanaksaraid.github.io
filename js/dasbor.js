@@ -103,7 +103,8 @@
       { k: "youtube", n: "Tautan YouTube", bantu: "Misalnya https://youtu.be/xxxx. Wajib untuk materi video." },
       { k: "berkas", n: "Berkas PDF", jenis: "pdf" },
       { k: "isi", n: "Isi materi", jenis: "naskah" },
-      { pasang: [{ k: "urutan", n: "Urutan", jenis: "number", nol: 1 }, { k: "terbit", n: "Tampilkan ke anggota", bool: 1, bawaan: true, pilihan: [["ya", "Ya"], ["tidak", "Tidak, simpan sebagai draf"]] }] }
+      { pasang: [{ k: "sasaran", n: "Untuk siapa", bawaan: "semua", pilihan: [["semua", "Semua (anggota dan pengurus)"], ["anggota", "Anggota saja"], ["pengurus", "Pengurus saja"]] }, { k: "terbit", n: "Tampilkan", bool: 1, bawaan: true, pilihan: [["ya", "Ya"], ["tidak", "Tidak, simpan sebagai draf"]] }] },
+      { k: "urutan", n: "Urutan", jenis: "number", nol: 1 }
     ],
     mitra: [
       { k: "nama", n: "Nama mitra", wajib: 1 }, { k: "logo", n: "Logo", jenis: "gambar", potong: 1.5, longgar: 1, bantu: "Sebaiknya PNG berlatar transparan. Logo tampil abu-abu dan berwarna saat disorot." },
@@ -966,15 +967,16 @@
     },
     async belajar(id) {
       const [r0, selesai] = await Promise.all([data.daftar("belajar", { urut: "urutan" }), data.daftar("belajar_selesai", { saring: { profil_id: saya.id } })]);
-      const r = r0.filter(x => admin || x.terbit !== false).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(b.dibuat).localeCompare(String(a.dibuat)));
+      const SASARAN = { anggota: "Khusus anggota", pengurus: "Khusus pengurus" };
+      const r = r0.filter(x => admin || (x.terbit !== false && (!x.sasaran || x.sasaran === "semua" || x.sasaran === saya.peran))).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(b.dibuat).localeCompare(String(a.dibuat)));
       const sudah = new Set(selesai.map(x => x.belajar_id)), JENIS_B = { video: "Video", narasi: "Bacaan", pdf: "PDF" };
-      const gambar = x => (ytId(x.youtube) ? `<img src="https://i.ytimg.com/vi/${ytId(x.youtube)}/hqdefault.jpg" alt="" loading="lazy">` : `<span class="ikon-materi ${x.jenis}" aria-hidden="true">${x.jenis === "pdf" ? "PDF" : "Aa"}</span>`);
+      const gambar = x => (ytId(x.youtube) ? `<img src="https://i.ytimg.com/vi/${ytId(x.youtube)}/hqdefault.jpg" alt="" loading="lazy">` : `<span class="ikon-materi ${x.jenis}" aria-hidden="true"${WA.url(x.berkas) ? ` data-sampul-pdf="${esc(WA.url(x.berkas))}" data-id="${x.id}"` : ""}>${x.jenis === "pdf" ? "PDF" : "Aa"}</span>`);
       if (id) {
         const x = r.find(y => y.id === id);
         if (!x) return [atas("Materi tidak ditemukan", "", '<a class="tombol" href="#belajar">Kembali ke Learning Hub</a>')];
         const i = r.indexOf(x), lanjut = r[i + 1];
-        return [`<p style="margin-bottom:10px"><a href="#belajar">Learning Hub</a></p>` + atas(esc(x.judul), esc([JENIS_B[x.jenis], x.kategori].filter(Boolean).join(", ")), (admin ? '<button class="tombol polos" id="ubah">Ubah</button><button class="tombol bahaya" id="hapus">Hapus</button>' : "") + `<button class="tombol${sudah.has(x.id) ? " polos" : ""}" id="tandai">${sudah.has(x.id) ? "✓ Sudah dipelajari" : "Tandai sudah dipelajari"}</button>`) +
-          `<article class="panel materi">${x.terbit === false ? '<p class="peringatan info">Draf. Belum terlihat oleh anggota.</p>' : ""}${x.ringkasan ? `<p class="ringkas-materi">${esc(x.ringkasan)}</p>` : ""}
+        return [`<p style="margin-bottom:10px"><a href="#belajar">Learning Hub</a></p>` + atas(esc(x.judul), esc([JENIS_B[x.jenis], x.kategori, SASARAN[x.sasaran]].filter(Boolean).join(", ")), (admin ? '<button class="tombol polos" id="ubah">Ubah</button><button class="tombol bahaya" id="hapus">Hapus</button>' : "") + `<button class="tombol${sudah.has(x.id) ? " polos" : ""}" id="tandai">${sudah.has(x.id) ? "✓ Sudah dipelajari" : "Tandai sudah dipelajari"}</button>`) +
+          `<article class="panel materi">${x.terbit === false ? '<p class="peringatan info">Draf. Belum terlihat oleh anggota dan pengurus.</p>' : ""}${x.ringkasan ? `<p class="ringkas-materi">${esc(x.ringkasan)}</p>` : ""}
           ${ytId(x.youtube) ? `<div class="video-materi"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(x.youtube)}?rel=0" title="${esc(x.judul)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>` : ""}
           ${(x.isi || "").trim() ? `<div class="prosa">${WA.markdown(x.isi)}</div>` : ""}
           ${WA.url(x.berkas) ? `<div class="atas-panel" style="margin-top:20px"><h2>Berkas PDF</h2><a class="tombol polos kecil" href="${WA.url(x.berkas)}" target="_blank" rel="noopener">Buka PDF</a></div><div class="pdf-materi" id="pdf-materi"><p class="samar">Memuat PDF…</p></div>` : ""}</article>
@@ -990,9 +992,10 @@
       return [atas("Learning Hub", "Panduan menulis, pengetahuan kehutanan, dan materi lain dari admin. Tonton videonya, baca narasinya, atau buka PDF-nya.", admin ? '<button class="tombol" id="baru">Tambah materi</button>' : "") +
         (n ? `<div class="panel kemajuan-belajar"><div><b>${jadi} dari ${n} materi sudah kamu pelajari</b>${bar(n ? Math.round((100 * jadi) / n) : 0)}</div></div>` : "") +
         (kat.length > 1 ? `<div class="saring-belajar" role="group" aria-label="Kategori"><button aria-pressed="true" data-kat="">Semua</button>${kat.map(k => `<button aria-pressed="false" data-kat="${esc(k)}">${esc(k)}</button>`).join("")}</div>` : "") +
-        (r.length ? `<div class="materi-grid">${r.map(x => `<a class="panel materi-kartu" href="#belajar/${x.id}" data-kat="${esc(x.kategori)}"><div class="sampul-materi">${gambar(x)}<span class="jenis-materi">${JENIS_B[x.jenis]}</span>${sudah.has(x.id) ? '<span class="cek-materi" aria-label="Sudah dipelajari">✓</span>' : ""}</div><div class="isi-kartu">${x.kategori ? `<small>${esc(x.kategori)}</small>` : ""}<h2>${esc(x.judul)}</h2>${x.ringkasan ? `<p>${esc(x.ringkasan)}</p>` : ""}${x.terbit === false ? '<span class="status">Draf</span>' : ""}</div></a>`).join("")}</div>` : `<div class="panel">${admin ? "Belum ada materi. Tambahkan panduan pertama, misalnya cara menulis artikel untuk situs." : "Belum ada materi. Admin akan segera menambahkannya."}</div>`),
+        (r.length ? `<div class="materi-grid">${r.map(x => `<a class="panel materi-kartu" href="#belajar/${x.id}" data-kat="${esc(x.kategori)}"><div class="sampul-materi">${gambar(x)}<span class="jenis-materi">${JENIS_B[x.jenis]}</span>${sudah.has(x.id) ? '<span class="cek-materi" aria-label="Sudah dipelajari">✓</span>' : ""}</div><div class="isi-kartu">${x.kategori ? `<small>${esc(x.kategori)}</small>` : ""}<h2>${esc(x.judul)}</h2>${x.ringkasan ? `<p>${esc(x.ringkasan)}</p>` : ""}${SASARAN[x.sasaran] || x.terbit === false ? `<span class="label-materi">${x.terbit === false ? '<span class="status">Draf</span>' : ""}${SASARAN[x.sasaran] ? `<span class="sasaran-materi">${SASARAN[x.sasaran]}</span>` : ""}</span>` : ""}</div></a>`).join("")}</div>` : `<div class="panel">${admin ? "Belum ada materi. Tambahkan panduan pertama, misalnya cara menulis artikel untuk situs." : "Belum ada materi. Admin akan segera menambahkannya."}</div>`),
       () => {
-        klik("#baru", () => borang("belajar", { jenis: "narasi", urutan: r.length + 1, terbit: true }, "Tambah materi", h => (location.hash = "belajar/" + h.id)));
+        pasangSampulPdf();
+        klik("#baru", () => borang("belajar", { jenis: "narasi", sasaran: "semua", urutan: r.length + 1, terbit: true }, "Tambah materi", h => (location.hash = "belajar/" + h.id)));
         isi.querySelectorAll("[data-kat]").forEach(b => b.tagName === "BUTTON" && (b.onclick = () => { isi.querySelectorAll(".saring-belajar button").forEach(x => x.setAttribute("aria-pressed", x === b)); isi.querySelectorAll(".materi-kartu").forEach(k => (k.hidden = !!b.dataset.kat && k.dataset.kat !== b.dataset.kat)); }));
       }];
     },
@@ -1091,10 +1094,38 @@
   }
   const ytId = u => (String(u || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
   // Tampilkan PDF per halaman (pdf.js) di dalam dashboard
+  // Sampul PDF (halaman pertama) untuk kartu Learning Hub; disimpan sementara per sesi
+  const muatPdfjs = async () => {
+    const pdfjs = await import(new URL("vendor/pdf.min.mjs", location.href).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", location.href).href;
+    return pdfjs;
+  };
+  async function sampulPdf(el) {
+    const url = el.dataset.sampulPdf, kunci = "wa-sampul-" + el.dataset.id + "-" + url.length + "-" + url.slice(-32);
+    let src = null; try { src = sessionStorage.getItem(kunci); } catch (e) {}
+    try {
+      if (!src) {
+        const pdfjs = await muatPdfjs(), dok = await pdfjs.getDocument({ url, disableAutoFetch: true, disableStream: true }).promise;
+        const hal = await dok.getPage(1), v1 = hal.getViewport({ scale: 1 }), v = hal.getViewport({ scale: 420 / v1.width });
+        const c = document.createElement("canvas"); c.width = v.width; c.height = v.height;
+        await hal.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+        src = c.toDataURL("image/webp", 0.82); dok.destroy();
+        try { sessionStorage.setItem(kunci, src); } catch (e) {}
+      }
+      const wadah = el.parentElement; if (!wadah) return;
+      wadah.classList.add("ada-sampul-pdf"); wadah.style.setProperty("--sampul", `url("${src}")`);
+      el.outerHTML = `<img class="sampul-pdf" src="${src}" alt="">`;
+    } catch (e) { console.warn("Sampul PDF gagal dimuat", e); }
+  }
+  function pasangSampulPdf() {
+    const el = [...isi.querySelectorAll("[data-sampul-pdf]")]; if (!el.length) return;
+    if (!("IntersectionObserver" in window)) return el.forEach(sampulPdf);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); sampulPdf(e.target); } }), { rootMargin: "200px" });
+    el.forEach(x => io.observe(x));
+  }
   async function tampilPdf(wadah, alamat) {
     try {
-      const pdfjs = await import(new URL("vendor/pdf.min.mjs", location.href).href);
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.mjs", location.href).href;
+      const pdfjs = await muatPdfjs();
       const dok = await pdfjs.getDocument({ url: alamat }).promise;
       wadah.innerHTML = "";
       for (let n = 1; n <= dok.numPages; n++) {

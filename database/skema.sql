@@ -458,6 +458,10 @@ create table if not exists public.belajar (
   pembuat uuid default auth.uid() references public.profil (id) on delete set null,
   dibuat timestamptz not null default now()
 );
+-- Sasaran materi Learning Hub: semua, anggota saja, atau pengurus saja
+alter table public.belajar add column if not exists sasaran text not null default 'semua';
+alter table public.belajar drop constraint if exists belajar_sasaran_check;
+alter table public.belajar add constraint belajar_sasaran_check check (sasaran in ('semua', 'anggota', 'pengurus'));
 create table if not exists public.belajar_selesai (
   profil_id uuid not null default auth.uid() references public.profil (id) on delete cascade,
   belajar_id uuid not null references public.belajar (id) on delete cascade,
@@ -1043,7 +1047,9 @@ do $l$ declare t text; m text; begin
 end $l$;
 -- Learning Hub: dibaca anggota, pengurus, admin; dikelola admin
 create policy wa_belajar_lihat on public.belajar for select to authenticated
-  using ((terbit and (select public.peran_saya()) in ('anggota', 'pengurus', 'admin')) or (select public.peran_saya()) = 'admin');
+  using ((terbit and (select public.peran_saya()) in ('anggota', 'pengurus')
+          and (sasaran = 'semua' or sasaran = (select public.peran_saya())))
+         or (select public.peran_saya()) = 'admin');
 create policy wa_belajar_kelola on public.belajar for all to authenticated
   using ((select public.peran_saya()) = 'admin') with check ((select public.peran_saya()) = 'admin');
 create policy wa_selesai_milik on public.belajar_selesai for all to authenticated

@@ -202,3 +202,14 @@ Tempat lencana muncul:
 - Saat seseorang mendapat lencana baru, muncul ucapan selamat ketika ia membuka dashboard.
 
 Lencana hanya menghitung tulisan yang dikirim lewat akun penulisnya sendiri. Tulisan yang diunggah admin atas nama orang lain tercatat sebagai milik admin.
+
+## 11. Learning Hub: sasaran materi dan sampul PDF
+
+Saat menambah atau mengubah materi, pilih **Untuk siapa**:
+- **Semua**: terlihat oleh anggota dan pengurus.
+- **Anggota saja**: hanya anggota yang melihatnya.
+- **Pengurus saja**: hanya pengurus yang melihatnya.
+
+Admin selalu melihat semua materi. Kartu materi yang khusus diberi label "Khusus anggota" atau "Khusus pengurus". Aturan ini juga dijaga di database, jadi materi khusus pengurus tidak bisa dibuka anggota walaupun ia tahu alamatnya. Fitur ini butuh SQL terbaru (kolom `belajar.sasaran`).
+
+Materi yang punya berkas PDF otomatis memakai **halaman pertama PDF sebagai sampul** di kartu Learning Hub. Jadi buat halaman pertama PDF sebagai sampul yang menarik.
