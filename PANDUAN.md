@@ -184,11 +184,13 @@ Anggota dan pengurus mendapat lencana secara otomatis. Tidak ada yang perlu diis
 
 | Tingkat | Syarat |
 |---|---|
-| Semai | 1 tulisan terbit |
-| Pancang | 3 tulisan terbit |
-| Tiang | 5 tulisan terbit |
-| Pohon | 10 tulisan terbit |
-| Pohon Induk | 20 tulisan terbit |
+| Semai | 5 tulisan terbit |
+| Pancang | 10 tulisan terbit |
+| Tiang | 15 tulisan terbit |
+| Pohon | 20 tulisan terbit |
+| Pohon Induk | 25 tulisan terbit |
+
+Sebelum mencapai tingkat berikutnya, medalinya terisi warna sebagian sesuai kemajuan (misalnya 3 dari 5 tulisan = 60% berwarna, sisanya abu-abu).
 
 **Lencana khusus**: Pena Pertama (mengirim tulisan pertama), Pengkaji (kajian pertama terbit), Dwibahasa (tulisan terbit dengan judul bahasa Inggris), Penjelajah Topik (terbit di 3 topik), Konsisten (terbit di 3 bulan berbeda), Pembelajar (5 materi Learning Hub selesai), Relawan Lapangan (diterima di proyek).
 

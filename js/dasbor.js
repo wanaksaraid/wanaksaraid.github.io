@@ -505,8 +505,8 @@
   const panelLencana = (L, ringkas) => {
     const M = WA.Lencana, dapat = [...L.tingkat, ...L.khusus].filter(b => b.dapat);
     return `<section class="panel lencana-panel"><div class="atas-panel"><h2>Lencanamu</h2><a href="#lencana" class="tombol polos kecil">Semua lencana</a></div>
-      <div class="lencana-tingkat">${L.kini ? M.medali(L.kini, true, 84) : M.medali(M.TINGKAT[0], false, 84)}
-        <div><b>${L.kini ? "Penulis tingkat " + L.kini.nama : "Belum ada tulisan terbit"}</b>
+      <div class="lencana-tingkat">${L.kini ? M.medali(L.kini, true, 84) : M.medali(L.berikut, false, 84, L.berikut.isi)}
+        <div><b>${L.kini ? "Penulis tingkat " + L.kini.nama : `${L.terbit} dari ${L.berikut.n} tulisan terbit`}</b>
         <span>${L.berikut ? `${L.kurang} tulisan terbit lagi menuju <b>${L.berikut.nama}</b>` : "Kamu sudah mencapai tingkat tertinggi. Luar biasa!"}</span>${L.berikut ? bar(Math.max(0, L.persen)) : ""}</div></div>
       ${ringkas ? (dapat.length ? `<div class="lencana-deret">${dapat.map(b => `<span title="${esc(b.nama)}: ${esc(b.syarat)}">${M.medali(b, true, 46)}</span>`).join("")}</div>` : '<p class="samar">Kirim tulisan pertamamu untuk membuka lencana Pena Pertama.</p>') : ""}</section>`;
   };
@@ -947,14 +947,14 @@
     async lencana() {
       const M = WA.Lencana; if (!M) return [atas("Lencana", "Fitur lencana belum termuat."), () => {}];
       const [L, semua, orang] = await Promise.all([admin ? null : lencanaOrang(saya.id), data.daftar("tulisan", { saring: { status: "terbit" } }).catch(() => []), daftarPengurus().catch(() => [])]);
-      const kartu = (b, sejak) => `<div class="kartu-lencana${b.dapat ? " dapat" : ""}">${M.medali(b, b.dapat, 76)}<b>${esc(b.nama)}</b><small>${esc(b.syarat)}</small>${b.dapat ? `<span class="label-dapat">${sejak ? "Didapat " + tgl(sejak, 1) : "Didapat"}</span>` : ""}</div>`;
+      const kartu = (b, sejak) => `<div class="kartu-lencana${b.dapat ? " dapat" : b.isi > 0 ? " dikejar" : ""}">${M.medali(b, b.dapat, 76, b.isi || 0)}<b>${esc(b.nama)}</b><small>${esc(b.syarat)}</small>${!b.dapat && b.isi > 0 ? `<span class="label-dikejar">${Math.round(b.isi * 100)}% tercapai</span>` : ""}${b.dapat ? `<span class="label-dapat">${sejak ? "Didapat " + tgl(sejak, 1) : "Didapat"}</span>` : ""}</div>`;
       // Papan penulis: hitung tulisan terbit per pembuat
       const hit = {};
       semua.filter(t => t.pembuat).forEach(t => { const k = t.pembuat; (hit[k] = hit[k] || { n: 0, nama: t.penulis, id: t.pembuat }).n++; });
       const kenal = Object.fromEntries((orang || []).map(o => [o.id, o]));
       const papan = Object.values(hit).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 10);
       const bagianSaya = L ? `${panelLencana(L, false)}
-        <section class="panel lencana-blok"><h2>Tingkat penulis</h2><p class="samar">Naik tingkat setiap kali tulisanmu (artikel atau kajian) diterbitkan admin, mengikuti tahap tumbuh pohon.</p>
+        <section class="panel lencana-blok"><h2>Tingkat penulis</h2><p class="samar">Naik tingkat setiap 5 tulisan (artikel atau kajian) yang diterbitkan admin, mengikuti tahap tumbuh pohon. Lencana yang sedang dikejar terisi warna sedikit demi sedikit.</p>
           <div class="grid-lencana">${L.tingkat.map(b => kartu(b, b.sejak)).join("")}</div></section>
         <section class="panel lencana-blok"><h2>Lencana khusus</h2><div class="grid-lencana">${L.khusus.map(b => kartu(b)).join("")}</div></section>` : "";
       const panelPapan = `<section class="panel"><h2>Papan penulis</h2>${papan.length ? `<ol class="papan-penulis">${papan.map((x, i) => {

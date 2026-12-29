@@ -22,11 +22,11 @@
   };
   // Tingkat penulis memakai tahap pertumbuhan pohon dalam inventarisasi hutan
   const TINGKAT = [
-    { id: "semai", n: 1, nama: T("Semai", "Seedling"), warna: ["#7BB662", "#4E8A3A"], syarat: T("1 tulisan terbit", "1 published piece") },
-    { id: "pancang", n: 3, nama: T("Pancang", "Sapling"), warna: ["#3FA37A", "#1F7A4D"], syarat: T("3 tulisan terbit", "3 published pieces") },
-    { id: "tiang", n: 5, nama: T("Tiang", "Pole"), warna: ["#2E86AB", "#1D5F80"], syarat: T("5 tulisan terbit", "5 published pieces") },
-    { id: "pohon", n: 10, nama: T("Pohon", "Tree"), warna: ["#7B4FB0", "#55327F"], syarat: T("10 tulisan terbit", "10 published pieces") },
-    { id: "pohon_induk", n: 20, nama: T("Pohon Induk", "Mother Tree"), warna: ["#E0A92E", "#A87412"], syarat: T("20 tulisan terbit", "20 published pieces") }
+    { id: "semai", n: 5, nama: T("Semai", "Seedling"), warna: ["#7BB662", "#4E8A3A"], syarat: T("5 tulisan terbit", "5 published pieces") },
+    { id: "pancang", n: 10, nama: T("Pancang", "Sapling"), warna: ["#3FA37A", "#1F7A4D"], syarat: T("10 tulisan terbit", "10 published pieces") },
+    { id: "tiang", n: 15, nama: T("Tiang", "Pole"), warna: ["#2E86AB", "#1D5F80"], syarat: T("15 tulisan terbit", "15 published pieces") },
+    { id: "pohon", n: 20, nama: T("Pohon", "Tree"), warna: ["#7B4FB0", "#55327F"], syarat: T("20 tulisan terbit", "20 published pieces") },
+    { id: "pohon_induk", n: 25, nama: T("Pohon Induk", "Mother Tree"), warna: ["#E0A92E", "#A87412"], syarat: T("25 tulisan terbit", "25 published pieces") }
   ];
   const KHUSUS = [
     { id: "pena", nama: T("Pena Pertama", "First Pen"), warna: ["#F07A4A", "#C2552A"], syarat: T("Mengirim tulisan pertama ke admin", "Submit your first piece"), cek: s => s.diajukan >= 1 },
@@ -38,8 +38,18 @@
     { id: "relawan", nama: T("Relawan Lapangan", "Field Volunteer"), warna: ["#65A30D", "#3F6212"], syarat: T("Diterima di satu proyek lapangan", "Accepted into a field project"), cek: s => s.relawan >= 1 }
   ];
 
-  const medali = (b, dapat = true, ukuran = 64) => {
+  // isi: 0..1, bagian medali yang sudah berwarna (dari bawah) untuk lencana yang sedang dikejar
+  const medali = (b, dapat = true, ukuran = 64, isi = 0) => {
     const [a, c] = b.warna, uid = "m" + Math.random().toString(36).slice(2, 7);
+    const BENTUK = "M32 2l7 5 8-1 4 7 7 4-1 8 5 7-5 7 1 8-7 4-4 7-8-1-7 5-7-5-8 1-4-7-7-4 1-8-5-7 5-7-1-8 7-4 4-7 8 1z";
+    if (!dapat && isi > 0) {
+      const h = Math.round(64 * Math.min(1, isi) * 10) / 10;
+      return `<svg class="medali sebagian" width="${ukuran}" height="${ukuran}" viewBox="0 0 64 64" role="img" aria-label="${b.nama}, ${Math.round(isi * 100)}%">
+      <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient><clipPath id="${uid}k"><rect x="0" y="${64 - h}" width="64" height="${h}"/></clipPath></defs>
+      <path d="${BENTUK}" fill="#D9D1CC"/><path d="${BENTUK}" fill="url(#${uid})" clip-path="url(#${uid}k)"/>
+      <circle cx="32" cy="32" r="21" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/>
+      <g transform="translate(8 8)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${IKON[b.id]}</g></svg>`;
+    }
     return `<svg class="medali${dapat ? "" : " terkunci"}" width="${ukuran}" height="${ukuran}" viewBox="0 0 64 64" role="img" aria-label="${b.nama}">
       <defs><linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>
       <path d="M32 2l7 5 8-1 4 7 7 4-1 8 5 7-5 7 1 8-7 4-4 7-8-1-7 5-7-5-8 1-4-7-7-4 1-8-5-7 5-7-1-8 7-4 4-7 8 1z" fill="url(#${uid})"/>
@@ -65,10 +75,12 @@
   const hitung = s => {
     const tingkat = TINGKAT.map(b => ({ ...b, dapat: s.terbit >= b.n, sejak: s.tanggalTerbit[b.n - 1] || null }));
     const kini = tingkat.filter(b => b.dapat).pop() || null, berikut = tingkat.find(b => !b.dapat) || null;
+    if (berikut) berikut.isi = (s.terbit - (kini ? kini.n : 0)) / (berikut.n - (kini ? kini.n : 0));
     const khusus = KHUSUS.map(b => ({ ...b, dapat: !!b.cek(s) }));
     return {
       tingkat, khusus, kini, berikut,
       kurang: berikut ? berikut.n - s.terbit : 0,
+      terbit: s.terbit,
       persen: berikut ? Math.round((100 * (s.terbit - (kini ? kini.n : 0))) / (berikut.n - (kini ? kini.n : 0))) : 100,
       dapat: [...tingkat, ...khusus].filter(b => b.dapat).map(b => b.id)
     };
