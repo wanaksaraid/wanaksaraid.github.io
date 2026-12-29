@@ -605,3 +605,6 @@ html.terkunci{overflow:hidden}
 .galeri-grid.penuh .galeri-item{transition:transform .25s ease-out}
 @media (prefers-reduced-motion:reduce){.galeri-baris{overflow-x:auto;cursor:auto}.galeri-jalan{-webkit-mask-image:none;mask-image:none}}
 @media (max-width:700px){.galeri-jalan{gap:8px}.galeri-trek{gap:8px}.galeri-jalan .galeri-item{border-radius:14px}}
+/* Lencana penulis di halaman baca */
+.lencana-penulis{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--rimba)}
+.lencana-penulis .medali{display:block}

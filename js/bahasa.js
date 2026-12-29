@@ -154,6 +154,8 @@
     "baca.pdf_label": ["Dokumen PDF", "PDF document"],
     "baca.sumber": ["Sumber:", "Source:"],
     "baca.bagikan": ["Bagikan tulisan", "Share"],
+    "lencana.tingkat": ["Penulis {t}", "{t} writer"],
+    "lencana.judul": ["{n} tulisan terbit di Wana Aksara", "{n} pieces published on Wana Aksara"],
     "baca.disalin": ["Tautan disalin", "Link copied"],
     "baca.salin": ["Salin tautan ini:", "Copy this link:"],
     "baca.juga": ["Baca juga", "Read next"],

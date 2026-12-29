@@ -39,7 +39,7 @@
 
   /* ---------- Mode contoh ---------- */
   function buatContoh() {
-    const KUNCI = "wa-contoh-v8", SESI = "wa-contoh-sesi";
+    const KUNCI = "wa-contoh-v9", SESI = "wa-contoh-sesi";
     const baru = () => JSON.parse(JSON.stringify({ ...window.WA_AWAL, ...window.WA_CONTOH }));
     let memori = null;
     const baca = () => {

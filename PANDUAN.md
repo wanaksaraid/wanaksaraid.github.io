@@ -175,3 +175,28 @@ Daftar divisi ada di `database/skema.sql` dan `js/konten-awal.js`. Kalau suatu s
 - **Isi situs** (artikel, kajian, kegiatan, tim dan LinkedIn-nya, proyek): ubah dari dashboard. Langsung tampil, tanpa GitHub.
 - **Tampilan atau kode**: sunting berkasnya di GitHub (buka berkas, ikon pensil, **Commit changes**), atau minta Claude yang mengubah dan mengunggahnya kalau GitHub sudah disambungkan ke Claude. Perubahan tampil satu sampai dua menit kemudian. Kalau belum berubah, muat ulang dengan Ctrl + Shift + R.
 - Riwayat setiap perubahan tersimpan di tab **Commits**, jadi versi lama selalu bisa dikembalikan.
+
+## 10. Lencana apresiasi penulis
+
+Anggota dan pengurus mendapat lencana secara otomatis. Tidak ada yang perlu diisi admin: lencana dihitung dari tulisan yang sudah **diterbitkan** (menu Artikel di dashboard), materi Learning Hub yang ditandai selesai, dan pendaftaran proyek yang diterima. Tidak perlu menjalankan SQL baru.
+
+**Tingkat penulis** (jumlah artikel + kajian yang terbit), mengikuti tahap tumbuh pohon:
+
+| Tingkat | Syarat |
+|---|---|
+| Semai | 1 tulisan terbit |
+| Pancang | 3 tulisan terbit |
+| Tiang | 5 tulisan terbit |
+| Pohon | 10 tulisan terbit |
+| Pohon Induk | 20 tulisan terbit |
+
+**Lencana khusus**: Pena Pertama (mengirim tulisan pertama), Pengkaji (kajian pertama terbit), Dwibahasa (tulisan terbit dengan judul bahasa Inggris), Penjelajah Topik (terbit di 3 topik), Konsisten (terbit di 3 bulan berbeda), Pembelajar (5 materi Learning Hub selesai), Relawan Lapangan (diterima di proyek).
+
+Tempat lencana muncul:
+- Dashboard > **Lencana**: semua lencana (yang belum didapat tampak abu-abu dengan syaratnya) dan **Papan penulis** (10 penulis dengan tulisan terbit terbanyak).
+- Ringkasan: panel "Lencanamu" dengan kemajuan menuju tingkat berikutnya.
+- Profil anggota (klik nama di menu Anggota).
+- Halaman baca tulisan: tingkat penulis tampil di samping nama penulis.
+- Saat seseorang mendapat lencana baru, muncul ucapan selamat ketika ia membuka dashboard.
+
+Lencana hanya menghitung tulisan yang dikirim lewat akun penulisnya sendiri. Tulisan yang diunggah admin atas nama orang lain tercatat sebagai milik admin.

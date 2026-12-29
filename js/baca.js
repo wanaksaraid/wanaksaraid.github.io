@@ -19,6 +19,11 @@
     ${t.sumber ? `<p class="samar"><b>${T("baca.sumber")}</b> ${esc(t.sumber)}</p>` : ""}<button class="tombol" type="button" id="bagikan">${T("baca.bagikan")}</button></footer>`;
   el.querySelectorAll(".prosa a[href^=http]").forEach(a => { a.target = "_blank"; a.rel = "noopener"; });
   WA.judul(el);
+  // Lencana tingkat penulis di samping nama
+  if (WA.Lencana && t.pembuat && t.status === "terbit") WA.data.daftar("tulisan", { saring: { pembuat: t.pembuat, status: "terbit" } }).then(r => {
+    const tk = WA.Lencana.tingkatDari(r.length), b = el.querySelector(".info > b"); if (!tk || !b) return;
+    b.insertAdjacentHTML("afterend", `<span class="lencana-penulis" title="${esc(T("lencana.judul", { n: r.length }))}">${WA.Lencana.medali(tk, true, 22)}${esc(T("lencana.tingkat", { t: tk.nama }))}</span>`);
+  }).catch(() => {});
   if (!kata) el.querySelector(".prosa").remove();
   if (pdf) tampilPdf(pdf);
   const b = document.getElementById("bagikan");

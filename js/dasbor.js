@@ -492,6 +492,43 @@
   }
 
   /* ---------- Profil akun ---------- */
+  /* ---------- Lencana apresiasi (js/lencana.js) ---------- */
+  async function lencanaOrang(pid) {
+    const sendiri = pid === saya.id;
+    const [tulisan, selesai, daftar] = await Promise.all([
+      data.daftar("tulisan", { saring: { pembuat: pid } }).catch(() => []),
+      sendiri ? data.daftar("belajar_selesai", { saring: { profil_id: pid } }).catch(() => []) : [],
+      sendiri || admin ? data.daftar("pendaftaran", { saring: { pembuat: pid } }).catch(() => []) : []
+    ]);
+    return WA.Lencana.hitung(WA.Lencana.stat({ tulisan, selesai: selesai.length, diterima: daftar.filter(x => x.status === "diterima").length }));
+  }
+  const panelLencana = (L, ringkas) => {
+    const M = WA.Lencana, dapat = [...L.tingkat, ...L.khusus].filter(b => b.dapat);
+    return `<section class="panel lencana-panel"><div class="atas-panel"><h2>Lencanamu</h2><a href="#lencana" class="tombol polos kecil">Semua lencana</a></div>
+      <div class="lencana-tingkat">${L.kini ? M.medali(L.kini, true, 84) : M.medali(M.TINGKAT[0], false, 84)}
+        <div><b>${L.kini ? "Penulis tingkat " + L.kini.nama : "Belum ada tulisan terbit"}</b>
+        <span>${L.berikut ? `${L.kurang} tulisan terbit lagi menuju <b>${L.berikut.nama}</b>` : "Kamu sudah mencapai tingkat tertinggi. Luar biasa!"}</span>${L.berikut ? bar(Math.max(0, L.persen)) : ""}</div></div>
+      ${ringkas ? (dapat.length ? `<div class="lencana-deret">${dapat.map(b => `<span title="${esc(b.nama)}: ${esc(b.syarat)}">${M.medali(b, true, 46)}</span>`).join("")}</div>` : '<p class="samar">Kirim tulisan pertamamu untuk membuka lencana Pena Pertama.</p>') : ""}</section>`;
+  };
+  // Rayakan lencana yang baru didapat (dicatat per perangkat)
+  async function rayakanLencana() {
+    if (saya.peran === "menunggu" || !WA.Lencana) return;
+    try {
+      const L = await lencanaOrang(saya.id), kunci = "wa-lencana-" + saya.id;
+      let lama = null; try { lama = JSON.parse(localStorage.getItem(kunci)); } catch (e) {}
+      localStorage.setItem(kunci, JSON.stringify(L.dapat));
+      const baru = L.dapat.filter(id => !(lama || []).includes(id));
+      if (!baru.length) return;
+      const d = document.createElement("dialog"), M = WA.Lencana; d.className = "rayakan";
+      d.innerHTML = `<form method="dialog"><div class="sinar" aria-hidden="true"></div><div class="medali-baru">${baru.map(id => M.medali(M.semua(id), true, baru.length > 2 ? 72 : 112)).join("")}</div>
+        <h2>${baru.length > 1 ? `Selamat, ${baru.length} lencana baru!` : "Selamat, lencana baru!"}</h2>
+        <p>${baru.map(id => `<b>${esc(M.semua(id).nama)}</b>: ${esc(M.semua(id).syarat)}`).join("<br>")}</p>
+        <p class="samar">Terima kasih sudah menulis untuk hutan Indonesia. Terus berkarya!</p>
+        <div class="kaki-dialog"><a class="tombol polos" href="#lencana" data-tutup>Lihat semua lencana</a><button class="tombol">Mantap!</button></div></form>`;
+      document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+      d.querySelector("[data-tutup]").onclick = () => d.close();
+    } catch (e) { console.warn(e); }
+  }
   function bukaProfil(p) {
     const milikku = p.id === saya.id, d = document.createElement("dialog");
     const baris = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : "");
@@ -502,9 +539,14 @@
         ${baris("Email", esc(p.email) + (!WA.contoh && p.email_terkonfirmasi === false ? ' <small class="telat">Belum dikonfirmasi</small>' : ""))}${baris("Nomor HP", esc(p.hp))}${baris("Alamat", esc(p.alamat))}
         ${baris("Instagram", p.instagram ? `<a href="${WA.tautanIG(p.instagram)}" target="_blank" rel="noopener">@${esc(p.instagram)}</a>` : "")}${baris("LinkedIn", p.linkedin ? `<a href="${WA.tautanLI(p.linkedin)}" target="_blank" rel="noopener">${esc(p.linkedin)}</a>` : "")}
         ${baris("Terdaftar", tgl(p.dibuat))}</dl>
+      <div class="lencana-profil" data-lencana-profil></div>
       ${milikku && !WA.dataLengkap(p) ? '<p class="kabar">Beberapa data profilmu belum diisi. Klik Ubah profil untuk melengkapinya.</p>' : ""}
       <div class="kaki-dialog">${milikku ? '<button type="button" class="tombol polos" data-sandi>Ganti kata sandi</button><button type="button" class="tombol polos" data-ubah-profil>Ubah profil</button>' : ""}${admin && !milikku && p.peran !== "admin" ? '<button type="button" class="tombol bahaya" data-hapus-akun>Hapus akun</button>' : ""}${admin && !WA.contoh && p.email_terkonfirmasi === false ? '<button type="button" class="tombol polos" data-konfirmasi>Konfirmasi email</button>' : ""}<button class="tombol">Tutup</button></div></form>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove();
+    if (WA.Lencana && p.peran !== "menunggu") lencanaOrang(p.id).then(L => {
+      const el = d.querySelector("[data-lencana-profil]"), dapat = [...L.tingkat, ...L.khusus].filter(b => b.dapat); if (!el) return;
+      el.innerHTML = `<h3>Lencana</h3>${dapat.length ? `<div class="lencana-deret">${dapat.map(b => `<span title="${esc(b.nama)}: ${esc(b.syarat)}">${WA.Lencana.medali(b, true, 44)}<small>${esc(b.nama)}</small></span>`).join("")}</div>` : '<p class="samar">Belum ada lencana.</p>'}`;
+    });
     const kf = d.querySelector("[data-konfirmasi]");
     if (kf) kf.onclick = async () => {
       d.close();
@@ -592,7 +634,7 @@
   });
   const pilihUrut = (nilai, label) => `<label class="urut">Urutkan<select data-urut aria-label="Urutkan ${label}">${[["masuk-turun", "Diajukan terbaru"], ["masuk-naik", "Diajukan terlama"], ["tenggat-naik", `${label} terdekat`], ["tenggat-turun", `${label} terjauh`]].map(([k, n]) => `<option value="${k}"${k === nilai ? " selected" : ""}>${n}</option>`).join("")}</select></label>`;
   /* ---------- Kerangka ---------- */
-  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ["pendaftaran", admin ? "Seleksi pendaftar" : "Pendaftaran Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ["belajar", "Learning Hub"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
+  const MENU = [["ringkasan", "Ringkasan"], ["proyek", "Proyek"], ["pendaftaran", admin ? "Seleksi pendaftar" : "Pendaftaran Proyek"], ...(pengurus ? [["tugas", "Tugas"]] : []), ["artikel", "Artikel"], ["lencana", "Lencana"], ["belajar", "Learning Hub"], ...(anggota ? [] : [["kalender", "Kalender"], ["kajian", "Kajian"], ["surat", "COPM Surat"], ["desain", "COPM Design"]]), ...(admin ? [["kegiatan", "Kegiatan"], ["galeri", "Galeri"], ["mitra", "Mitra"], ["tim", "Tim"], ["pesan", "Pesan masuk"], ["anggota", "Anggota"]] : [])];
   app.innerHTML = `<div class="dasbor"><aside class="sisi"><div class="baris-atas"><a class="merek" href="#ringkasan">${logo}<span>Wana Aksara<br>Indonesia</span></a><button class="buka-sisi" aria-expanded="false">Menu</button></div>
     <nav aria-label="Dashboard">${MENU.map(([k, n]) => `<a href="#${k}" data-k="${k}">${n}</a>`).join("")}</nav><hr><a href="./">Lihat situs</a><button id="keluar">Keluar</button>
     <button class="akunku" id="akunku" aria-label="Buka profil akunku"></button></aside>
@@ -619,6 +661,7 @@
   /* ---------- Halaman ---------- */
   const H = {
     async ringkasan() {
+      const L = WA.Lencana ? await lencanaOrang(saya.id).catch(() => null) : null, pl = L ? panelLencana(L, true) : "";
       const [p, rk, t, w0, ekstra] = await Promise.all([data.daftar("proyek", { urut: "tenggat" }), kemajuanProyek(), pengurus ? tugasTerlihat() : [], data.daftar("tulisan", { urut: "tanggal", turun: true }),
         admin ? Promise.all([data.daftar("surat", { saring: { status: "diajukan" } }), data.daftar("desain", { saring: { status: "To Do" } })]) : [[], []]]);
       const w = admin ? w0 : w0.filter(x => x.pembuat === saya.id), sapaan = `Halo, ${esc(WA.namaPanggil(saya))}`;
@@ -626,12 +669,12 @@
       const kemajuan = `<section class="panel"><h2>${anggota ? "Proyek yang sedang dan akan dilaksanakan" : "Kemajuan proyek"}</h2>${aktif.map(x => { const n = persenProyek(rk, x.id); return `<a class="baris" href="#proyek/${x.id}"><span><b>${esc(x.nama)}</b><small>${x.pendaftaran_buka ? "Pendaftaran dibuka. " : ""}${x.status === "rencana" ? (x.mulai ? "Mulai " + tgl(x.mulai, 1) : "Tanggal mulai belum ditentukan") : `${n}% tugas selesai`}</small></span>${lencana(x.status)}${bar(n)}</a>`; }).join("") || '<p class="samar">Belum ada proyek aktif.</p>'}</section>`;
       if (anggota) return [atas(sapaan, "Ikuti proyek komunitas dan kirim artikelmu.", '<a class="tombol" href="#artikel">Tulis artikel</a>') +
         `<div class="angka">${nomor("proyek", p.filter(x => x.status === "berjalan").length, "proyek berjalan")}${nomor("proyek", p.filter(x => x.pendaftaran_buka).length, "pendaftaran dibuka")}${nomor("artikel", jml("terbit"), "artikelku terbit")}${nomor("artikel", jml("diajukan"), "artikelku diajukan")}</div>
-        <div class="dua">${kemajuan}<section class="panel"><h2>Artikelku</h2>${w.slice(0, 6).map(x => `<a class="baris" href="#artikel"><span><b>${esc(x.judul)}</b><small>${tgl(x.tanggal, 1)}</small></span>${lencana(x.status)}</a>`).join("") || '<p class="samar">Belum ada artikel. Mulai tulis dari menu Artikel.</p>'}</section></div>`];
+        ${pl}<div class="dua">${kemajuan}<section class="panel"><h2>Artikelku</h2>${w.slice(0, 6).map(x => `<a class="baris" href="#artikel"><span><b>${esc(x.judul)}</b><small>${tgl(x.tanggal, 1)}</small></span>${lencana(x.status)}</a>`).join("") || '<p class="samar">Belum ada artikel. Mulai tulis dari menu Artikel.</p>'}</section></div>`];
       const untukku = t.filter(x => x.status !== "selesai" && (admin ? true : x.petugas_id === saya.id)).sort((a, b) => ((a.tenggat || "9") > (b.tenggat || "9") ? 1 : -1)).slice(0, 6), nama = Object.fromEntries(p.map(x => [x.id, x.nama]));
       const lambat = untukku.filter(x => telat(x.tenggat, x.status)).length;
       return [atas(sapaan, lambat ? `Ada ${lambat} tugas yang melewati deadline.` : "Tidak ada tugas yang melewati deadline.") +
         `<div class="angka">${nomor("proyek", p.filter(x => x.status === "berjalan").length, "proyek berjalan")}${admin ? nomor("artikel", jml("diajukan"), "tulisan menunggu tinjauan") + nomor("surat", ekstra[0].length, "surat diajukan") + nomor("desain", ekstra[1].length, "desain belum dikerjakan") : nomor("tugas", t.filter(x => x.petugas_id === saya.id && x.status === "belum").length, "tugasku belum dikumpulkan") + nomor("artikel", jml("diajukan"), "tulisanku diajukan") + nomor("artikel", jml("draf"), "drafku")}</div>
-        <div class="dua">${kemajuan}<section class="panel"><h2>${admin ? "Deadline terdekat" : "Tugas untukku"}</h2>${untukku.map(x => `<a class="baris" href="#tugas"><span><b>${esc(x.judul)}</b><small>${esc(nama[x.proyek_id] || "")}${admin ? ", untuk " + esc(x.petugas || "") : ""}</small></span>${tenggat(x.tenggat, x.status)}</a>`).join("") || '<p class="samar">Tidak ada tugas yang menunggu.</p>'}</section></div>`];
+        ${admin ? "" : pl}<div class="dua">${kemajuan}<section class="panel"><h2>${admin ? "Deadline terdekat" : "Tugas untukku"}</h2>${untukku.map(x => `<a class="baris" href="#tugas"><span><b>${esc(x.judul)}</b><small>${esc(nama[x.proyek_id] || "")}${admin ? ", untuk " + esc(x.petugas || "") : ""}</small></span>${tenggat(x.tenggat, x.status)}</a>`).join("") || '<p class="samar">Tidak ada tugas yang menunggu.</p>'}</section></div>`];
     },
     async proyek(id) {
       if (id) return H.satuProyek(id);
@@ -901,6 +944,26 @@
         `<h2 class="sub">Proyek yang membuka pendaftaran</h2>${buka_.length ? `<div class="proyek-grid">${buka_.map(kartu).join("")}</div>` : '<div class="panel">Belum ada proyek yang membuka pendaftaran. Cek lagi nanti.</div>'}`,
       () => isiGrup()];
     },
+    async lencana() {
+      const M = WA.Lencana; if (!M) return [atas("Lencana", "Fitur lencana belum termuat."), () => {}];
+      const [L, semua, orang] = await Promise.all([admin ? null : lencanaOrang(saya.id), data.daftar("tulisan", { saring: { status: "terbit" } }).catch(() => []), daftarPengurus().catch(() => [])]);
+      const kartu = (b, sejak) => `<div class="kartu-lencana${b.dapat ? " dapat" : ""}">${M.medali(b, b.dapat, 76)}<b>${esc(b.nama)}</b><small>${esc(b.syarat)}</small>${b.dapat ? `<span class="label-dapat">${sejak ? "Didapat " + tgl(sejak, 1) : "Didapat"}</span>` : ""}</div>`;
+      // Papan penulis: hitung tulisan terbit per pembuat
+      const hit = {};
+      semua.filter(t => t.pembuat).forEach(t => { const k = t.pembuat; (hit[k] = hit[k] || { n: 0, nama: t.penulis, id: t.pembuat }).n++; });
+      const kenal = Object.fromEntries((orang || []).map(o => [o.id, o]));
+      const papan = Object.values(hit).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 10);
+      const bagianSaya = L ? `${panelLencana(L, false)}
+        <section class="panel lencana-blok"><h2>Tingkat penulis</h2><p class="samar">Naik tingkat setiap kali tulisanmu (artikel atau kajian) diterbitkan admin, mengikuti tahap tumbuh pohon.</p>
+          <div class="grid-lencana">${L.tingkat.map(b => kartu(b, b.sejak)).join("")}</div></section>
+        <section class="panel lencana-blok"><h2>Lencana khusus</h2><div class="grid-lencana">${L.khusus.map(b => kartu(b)).join("")}</div></section>` : "";
+      const panelPapan = `<section class="panel"><h2>Papan penulis</h2>${papan.length ? `<ol class="papan-penulis">${papan.map((x, i) => {
+        const o = kenal[x.id], tk = M.tingkatDari(x.n);
+        return `<li${x.id === saya.id ? ' class="saya"' : ""}><span class="urut">${i + 1}</span>${WA.lingkar(o ? o.foto : null, (o && o.nama) || x.nama, "kecil")}<span class="nama"><b>${esc((o && o.nama) || x.nama || "Penulis")}</b><small>${tk ? "Tingkat " + esc(tk.nama) : ""}</small></span>${tk ? M.medali(tk, true, 34) : ""}<b class="jumlah">${x.n}</b></li>`;
+      }).join("")}</ol>` : '<p class="samar">Belum ada tulisan terbit.</p>'}</section>`;
+      return [atas("Lencana", admin ? "Lencana diberikan otomatis kepada anggota dan pengurus saat tulisannya kamu terbitkan." : "Kumpulkan lencana dengan menulis artikel dan kajian. Semua dihitung otomatis.", admin ? "" : '<a class="tombol" href="#artikel">Tulis artikel</a>') +
+        bagianSaya + (admin ? `<section class="panel lencana-blok"><h2>Daftar lencana</h2><div class="grid-lencana">${[...M.TINGKAT, ...M.KHUSUS].map(b => kartu({ ...b, dapat: true })).join("").replace(/<span class="label-dapat">Didapat<\/span>/g, "")}</div></section>` : "") + panelPapan, () => {}];
+    },
     async belajar(id) {
       const [r0, selesai] = await Promise.all([data.daftar("belajar", { urut: "urutan" }), data.daftar("belajar_selesai", { saring: { profil_id: saya.id } })]);
       const r = r0.filter(x => admin || x.terbit !== false).sort((a, b) => (a.urutan || 0) - (b.urutan || 0) || String(b.dibuat).localeCompare(String(a.dibuat)));
@@ -1070,4 +1133,5 @@
     lencanaMenu();
   }
   addEventListener("hashchange", buka); buka();
+  setTimeout(rayakanLencana, 1200);
 })();

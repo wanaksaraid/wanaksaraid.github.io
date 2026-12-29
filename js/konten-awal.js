@@ -3,6 +3,10 @@
    ubah isi situs lewat dashboard, bukan lewat berkas ini. */
 window.WA_AWAL = {
   tulisan: [
+    { id: "a1000000-0000-4000-8000-0000000000c1", jenis: "artikel", slug: "menghitung-karbon-tegakan", judul: "Menghitung karbon di satu tegakan", judul_en: "Counting carbon in a forest stand", topik: "Karbon", penulis: "Pengurus Contoh", pembuat: "u-pengurus", tanggal: "2026-10-12", status: "terbit", ringkasan: "Cara sederhana menaksir simpanan karbon dari diameter batang.", isi: "Contoh tulisan pengurus.", sampul: "", sumber: "", berkas: "" },
+    { id: "a1000000-0000-4000-8000-0000000000c2", jenis: "artikel", slug: "lebah-dan-hutan-rakyat", judul: "Lebah dan hutan rakyat", topik: "Hasil Hutan Bukan Kayu", penulis: "Pengurus Contoh", pembuat: "u-pengurus", tanggal: "2026-11-08", status: "terbit", ringkasan: "Madu hutan sebagai penghasilan tambahan petani.", isi: "Contoh tulisan pengurus.", sampul: "", sumber: "", berkas: "" },
+    { id: "a1000000-0000-4000-8000-0000000000c3", jenis: "kajian", slug: "kajian-perhutanan-sosial", judul: "Catatan kebijakan perhutanan sosial", topik: "Kebijakan", penulis: "Pengurus Contoh", pembuat: "u-pengurus", tanggal: "2026-12-02", status: "terbit", ringkasan: "Tiga hal yang perlu dibenahi agar izin perhutanan sosial berjalan.", isi: "Contoh kajian pengurus.", sampul: "", sumber: "", berkas: "" },
+    { id: "a1000000-0000-4000-8000-0000000000c4", jenis: "artikel", slug: "pengalaman-menanam-pertama", judul: "Pengalaman menanam pertama kali", topik: "Mangrove", penulis: "Anggota Contoh", pembuat: "u-anggota", tanggal: "2026-12-27", status: "diajukan", ringkasan: "Cerita ikut penanaman mangrove.", isi: "Contoh tulisan anggota.", sampul: "", sumber: "", berkas: "" },
     {
       id: "a1000000-0000-4000-8000-000000000001", jenis: "artikel", slug: "tidak-semua-mangrove-sama",
       judul: "Tidak semua mangrove sama", topik: "Mangrove", penulis: "Tim Wana Aksara", tanggal: "2026-12-20", status: "terbit",

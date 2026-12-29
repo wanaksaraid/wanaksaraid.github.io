@@ -284,3 +284,37 @@ details summary{cursor:pointer;font-weight:600;color:var(--rimba)}
 .saring-belajar small{opacity:.75;margin-left:4px}
 .saring-belajar select{border-radius:999px;padding:8px 14px;border:1.5px solid #D7E3DB;font:inherit;background:#fff}
 @media (max-width:700px){.saring-belajar select{margin-left:0!important;width:100%}}
+
+/* Lencana apresiasi */
+.medali{flex:none;display:block;filter:drop-shadow(0 3px 5px rgba(67,39,28,.18))}
+.medali.terkunci{filter:grayscale(1) opacity(.45)}
+.lencana-panel{margin-bottom:20px}
+.lencana-tingkat{display:flex;gap:18px;align-items:center}
+.lencana-tingkat>div{flex:1;display:grid;gap:6px}.lencana-tingkat b{font-size:1.125rem}.lencana-tingkat span{color:var(--redup)}.lencana-tingkat span b{font-size:inherit;color:var(--tanah)}
+.lencana-deret{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.lencana-deret>span{display:grid;justify-items:center;gap:4px;max-width:76px;text-align:center}.lencana-deret small{font-size:.75rem;line-height:1.2;color:var(--redup)}
+.lencana-profil h3{font-size:1rem;margin:18px 0 0}
+.grid-lencana{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
+.kartu-lencana{display:grid;justify-items:center;text-align:center;gap:6px;padding:18px 12px;border:1px solid var(--garis);border-radius:14px;background:#FCFAF8}
+.kartu-lencana.dapat{background:#fff;border-color:#CFE3D5}
+.kartu-lencana b{font-size:.9375rem}.kartu-lencana small{color:var(--redup);font-size:.8125rem;line-height:1.35}
+.kartu-lencana:not(.dapat) b{color:var(--redup)}
+.label-dapat{font-size:.75rem;font-weight:600;color:#1F7A4D;background:var(--embun);padding:2px 9px;border-radius:99px}
+.papan-penulis{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.papan-penulis li{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px}
+.papan-penulis li.saya{background:var(--embun)}
+.papan-penulis .urut{width:22px;text-align:center;font-weight:700;color:var(--redup)}
+.papan-penulis li:nth-child(-n+3) .urut{color:#A87412}
+.papan-penulis .nama{flex:1;display:grid;min-width:0}.papan-penulis .nama small{color:var(--redup)}
+.papan-penulis .jumlah{font-size:1.125rem;min-width:28px;text-align:right}
+dialog.rayakan form{text-align:center;position:relative;overflow:hidden}
+dialog.rayakan .medali-baru{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:8px 0 14px;position:relative}
+dialog.rayakan .medali-baru .medali{animation:muncul-medali .7s cubic-bezier(.2,1.4,.4,1) both}
+dialog.rayakan .medali-baru .medali:nth-child(2){animation-delay:.12s}dialog.rayakan .medali-baru .medali:nth-child(3){animation-delay:.24s}
+dialog.rayakan .sinar{position:absolute;left:50%;top:70px;width:340px;height:340px;margin:-170px 0 0 -170px;background:repeating-conic-gradient(rgba(240,122,74,.13) 0 10deg,transparent 10deg 20deg);border-radius:50%;animation:putar-sinar 18s linear infinite;pointer-events:none}
+dialog.rayakan .kaki-dialog{justify-content:center}
+@keyframes muncul-medali{from{transform:scale(.2) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes putar-sinar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){dialog.rayakan .medali-baru .medali,dialog.rayakan .sinar{animation:none}}
+@media (max-width:560px){.lencana-tingkat{flex-direction:column;text-align:center}.grid-lencana{grid-template-columns:repeat(2,1fr)}}
+.lencana-blok{margin-bottom:20px}
